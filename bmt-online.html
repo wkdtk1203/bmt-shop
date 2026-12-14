@@ -1127,8 +1127,31 @@
   const reqDrafts = {}; // 'id:필드' -> 값
   document.addEventListener('input', e => {
     const m = (e.target.id || '').match(/^rp-(.+)-(\d+)$/);
-    if (m) reqDrafts[`${m[2]}:${m[1]}`] = e.target.value;
+    if (!m) return;
+    const [, field, id] = m;
+    if (REQ_AMOUNT_FIELDS.some(([k]) => k === field)) {
+      formatWonInput(e.target);
+      // 출고가·공통지원금·추가지원금이 바뀌면 할부원금 자동 계산
+      if (field !== 'principal') {
+        const num = k => { const el = document.getElementById(`rp-${k}-${id}`); return el ? (parseInt(el.value.replace(/\D/g, ''), 10) || 0) : 0; };
+        const p = Math.max(num('device_price') - num('common_subsidy') - num('extra_subsidy'), 0);
+        const pel = document.getElementById(`rp-principal-${id}`);
+        if (pel) { pel.value = p ? p.toLocaleString() : ''; reqDrafts[`${id}:principal`] = pel.value; }
+      }
+    }
+    reqDrafts[`${id}:${field}`] = e.target.value;
   });
+
+  // 숫자만 남기고 쉼표 넣기 (1991000 → 1,991,000). 커서는 같은 숫자 뒤에 그대로
+  function formatWonInput(el) {
+    const caret = el.selectionStart ?? el.value.length;
+    const digitsBefore = el.value.slice(0, caret).replace(/\D/g, '').length;
+    const digits = el.value.replace(/\D/g, '').replace(/^0+(?=\d)/, '');
+    el.value = digits ? Number(digits).toLocaleString() : '';
+    let pos = 0, seen = 0;
+    while (pos < el.value.length && seen < digitsBefore) { if (/\d/.test(el.value[pos])) seen++; pos++; }
+    try { el.setSelectionRange(pos, pos); } catch {}
+  }
 
   function renderRequests() {
     // 다시 그리기 전에 커서 위치 기억
@@ -1192,7 +1215,7 @@
     ['device_price', '출고가'],
     ['common_subsidy', '공통지원금'],
     ['extra_subsidy', '추가지원금'],
-    ['principal', '할부원금'],
+    ['principal', '할부원금 (자동 계산)'],
   ];
   function renderRequestProgress(r) {
     const isParcel = r.delivery_method === '택배';
