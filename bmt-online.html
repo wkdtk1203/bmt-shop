@@ -165,6 +165,10 @@
   .req-prog-grid input, .req-prog-grid textarea { padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; font-size: 13px; font-family: inherit; background: #fff; color: var(--ink); }
   .req-prog-grid textarea { resize: vertical; }
   .req-prog-grid .rp-save { padding: 9px 18px; margin-right: 0; }
+  .req-prog-grid label.amt { min-width: 130px; width: 130px; }
+  .req-prog-grid label.amt input { text-align: right; }
+  .rp-sms { display: flex; align-items: center; gap: 10px; margin-top: 10px; font-size: 12px; color: var(--ink-soft); flex-wrap: wrap; }
+  .rp-sms .ok { color: var(--ok); font-weight: 700; }
 
   main { padding: 24px 20px 60px; max-width: 1080px; margin: 0 auto; }
   .table-scroll { overflow-x: auto; border-radius: var(--radius); }
@@ -1157,14 +1161,29 @@
     }).join('');
   }
 
-  // 상담중·완료일 때: 기기 일련번호, (택배면) 송장번호, 메모 입력 줄
+  // 상담중·완료일 때: 금액, 기기 일련번호, (택배면) 송장번호, 메모 입력 줄
   const REQ_PROGRESS_STATUSES = ['상담중', '완료'];
+  const REQ_AMOUNT_FIELDS = [
+    ['device_price', '출고가'],
+    ['common_subsidy', '공통지원금'],
+    ['extra_subsidy', '추가지원금'],
+    ['principal', '할부원금'],
+  ];
   function renderRequestProgress(r) {
     const isParcel = r.delivery_method === '택배';
+    const sent = r.order_sms_sent_at ? new Date(r.order_sms_sent_at) : null;
+    const sentLabel = sent
+      ? `주문확인 문자 자동 발송됨 · ${sent.getMonth() + 1}/${sent.getDate()} ${String(sent.getHours()).padStart(2, '0')}:${String(sent.getMinutes()).padStart(2, '0')}`
+      : (r.status === '완료' ? '주문확인 문자 자동 발송 기록 없음' : '완료로 바꾸면 주문확인 문자가 자동으로 나가요');
     return `
         <tr class="req-progress">
           <td colspan="8">
             <div class="req-prog-grid">
+              ${REQ_AMOUNT_FIELDS.map(([k, label]) => `<label class="amt">${label}
+                <input type="text" inputmode="numeric" id="rp-${k}-${r.id}" value="${r[k] ? Number(r[k]).toLocaleString() : ''}" placeholder="0">
+              </label>`).join('')}
+            </div>
+            <div class="req-prog-grid" style="margin-top:10px;">
               <label>기기 일련번호
                 <input type="text" id="rp-serial-${r.id}" maxlength="50" value="${esc(r.serial_no || '')}" placeholder="예: R3CX123ABCD">
               </label>
@@ -1176,30 +1195,146 @@
               </label>
               <button class="btn-sm btn-approve rp-save" onclick="saveRequestProgress(${r.id})">저장</button>
             </div>
+            <div class="rp-sms">
+              <span class="${sent ? 'ok' : ''}">${sentLabel}</span>
+              <button class="btn-sm btn-approve" onclick="sendOrderConfirmSms(${r.id})">주문확인 문자 직접 보내기</button>
+            </div>
           </td>
         </tr>`;
   }
 
-  async function saveRequestProgress(id) {
-    const r = requests.find(x => x.id === id);
-    if (!r) return;
+  // 입력 줄 값을 읽어서 저장. 금액이 숫자가 아니면 null 반환
+  function readRequestProgress(id) {
     const val = key => { const el = document.getElementById(`rp-${key}-${id}`); return el ? el.value.trim() : null; };
+    if (val('serial') === null) return {};
     const patch = { serial_no: val('serial'), admin_note: val('note') };
     const invoice = val('invoice');
     if (invoice !== null) patch.invoice_no = invoice;
+    for (const [k, label] of REQ_AMOUNT_FIELDS) {
+      const raw = val(k);
+      const n = raw === '' ? 0 : parseWon(raw);
+      if (!Number.isFinite(n) || n < 0) { showToast(`${label}을(를) 숫자로 입력해주세요.`, true); return null; }
+      patch[k] = n;
+    }
+    return patch;
+  }
+
+  async function saveRequestProgress(id, quiet) {
+    const r = requests.find(x => x.id === id);
+    if (!r) return false;
+    const patch = readRequestProgress(id);
+    if (patch === null) return false;
+    if (!Object.keys(patch).length) return true;
     const { error } = await supabaseClient.from('online_requests').update(patch).eq('id', id);
-    if (error) { showToast('저장에 실패했어요. (SQL을 먼저 돌렸는지 확인해주세요)', true, 4000); return; }
+    if (error) { showToast('저장에 실패했어요. (SQL을 먼저 돌렸는지 확인해주세요)', true, 4000); return false; }
     Object.assign(r, patch);
-    showToast(`${r.customer_name}님 정보를 저장했어요.`);
+    if (!quiet) showToast(`${r.customer_name}님 정보를 저장했어요.`);
+    return true;
   }
 
   async function setRequestStatus(id, status) {
-    const { error } = await supabaseClient.from('online_requests').update({ status, admin_read: true }).eq('id', id);
-    if (error) { showToast('상태 변경에 실패했습니다.', true); return; }
     const r = requests.find(x => x.id === id);
-    if (r) { r.status = status; r.admin_read = true; }
+    // 완료로 바꾸면 손님에게 주문확인 문자가 자동으로 나가니까 한 번 확인
+    if (r && status === '완료' && r.status !== '완료' && !r.order_sms_sent_at) {
+      if (!(await saveRequestProgress(id, true))) { renderRequests(); return; }
+      const warn = [];
+      if (!r.principal) warn.push('할부원금이 비어 있어요');
+      if (r.delivery_method === '택배' && !r.address) warn.push('배송 주소가 비어 있어요');
+      const msg = `완료로 바꾸면 ${r.customer_name}님께 주문 내용 확인 문자가 자동으로 나가요.`
+        + (warn.length ? `\n\n⚠ ${warn.join(', ')}.` : '')
+        + `\n\n할부원금: ${(r.principal || 0).toLocaleString()}원\n진행할까요?`;
+      if (!confirm(msg)) { renderRequests(); return; }
+    }
+    const { data, error } = await supabaseClient.from('online_requests')
+      .update({ status, admin_read: true }).eq('id', id).select('order_sms_sent_at');
+    if (error) { showToast('상태 변경에 실패했습니다.', true); return; }
+    if (r) {
+      r.status = status; r.admin_read = true;
+      if (data && data[0]) r.order_sms_sent_at = data[0].order_sms_sent_at;
+    }
     renderRequests();
-    showToast(`${r ? r.customer_name + '님 신청을 ' : ''}'${status}'(으)로 바꿨어요.`);
+    showToast(`${r ? r.customer_name + '님 신청을 ' : ''}'${status}'(으)로 바꿨어요.`
+      + (status === '완료' && r && r.order_sms_sent_at ? ' 주문확인 문자도 보냈어요.' : ''));
+  }
+
+  // ─── 주문 내용 확인 문자 (완료 시 자동 발송, 실패 시 아래 버튼으로 직접 발송) ───
+  // 자동 발송 문구는 add_request_order_confirm_sms.sql 안에도 같은 내용이 있어요. 바꾸면 둘 다 바꿔야 해요.
+  const ORDER_CONFIRM_TEMPLATE = `
+[BMT KT 온라인샵] 주문 내용 확인 안내
+
+{이름} 고객님, 아래 주문 내용을 확인해 주세요.
+담당자: 장정훈 / 연락처: 010-2998-9799
+━━━━━━━━━━━━━━
+■ 개통 정보
+- 성함: {이름}
+- 생년월일: {생년월일}
+- 전화번호: {전화번호}
+- 배송주소: {배송주소}
+
+■ 신청 내용
+- 모델/용량/색상: {모델} {색상}
+- 출고가: {출고가}원
+- 가입통신사: KT
+- 가입유형: {가입유형}
+- 요금제: {요금제}
+- 약정유형: {약정유형}
+- 공통지원금: {공통지원금}원
+- 추가지원금: {추가지원금}원
+- 최종구매가(할부원금): {할부원금}원
+━━━━━━━━━━━━━━
+■ 요금제 안내
+- 개통 후 183일 유지 후 요금제 변경 가능
+- KT 47,000원 이상 요금제로만 변경 가능
+※ 47,000원 미만으로 변경 시 위약금이 청구됩니다. (추가지원금 포함)
+※ 유지기간 내 변경은 어려운 점 양해 부탁드립니다.
+
+■ 진행 안내
+- 기기를 받으신 후 개봉은 잠시만 기다려 주세요.
+- 받으신 후 010-2998-9799로 연락 주시면 빠르게 개통 도와드리겠습니다.
+- 개통은 순서대로 진행되며, 당일 안에 완료됩니다.
+
+■ 꼭 확인해 주세요
+아래 내용으로 발생하는 비용 및 불이익은 판매처에서 책임지지 않습니다.
+- 유심 변경·양도·eSIM 변경 시 불이익 또는 손해배상이 발생할 수 있습니다.
+- 유심 장착 후 정상 사용 필수 (미사용 시 할인 금액이 전액 반환될 수 있습니다)
+- 개봉 및 개통 시 기기 이력이 남아 취소 시 비용이 발생할 수 있습니다.
+- 5G 환경에 따라 LTE 우선 모드 사용이 필요할 수 있습니다.
+- 보험 가입 여부는 개통 후 KT 앱 또는 114에서 확인해 주세요.
+━━━━━━━━━━━━━━
+위 내용이 맞으면 "확인",
+고칠 내용이 있으면 "수정" 이라고 회신 부탁드립니다.
+"확인" 회신을 받으면 바로 {발송방법} 발송해 드립니다.
+
+문의: 032-327-8009
+감사합니다.`;
+
+  function buildOrderConfirmSms(r) {
+    const won = n => (Number(n) || 0).toLocaleString();
+    const join = (REQ_JOIN_LABELS[r.join_type] || r.join_type || '') + (r.prev_carrier ? ` (기존 ${r.prev_carrier})` : '');
+    const quick = r.delivery_method === '퀵';
+    const fill = {
+      '이름': r.customer_name || '',
+      '생년월일': r.birth_date || '-',
+      '전화번호': formatPhone(r.phone),
+      '배송주소': quick ? '퀵 배송 (상담 시 확인)' : (r.address || '-'),
+      '모델': r.model || '',
+      '색상': r.color || '',
+      '출고가': won(r.device_price),
+      '가입유형': join,
+      '요금제': r.plan || '',
+      '약정유형': r.discount_type === '선택약정' ? '선택약정 25% 요금할인 (24개월)' : '공통지원금 (24개월 약정)',
+      '공통지원금': won(r.common_subsidy),
+      '추가지원금': won(r.extra_subsidy),
+      '할부원금': won(r.principal),
+      '발송방법': quick ? '퀵' : '택배',
+    };
+    return ORDER_CONFIRM_TEMPLATE.trim().replace(/\{([^}]+)\}/g, (m, k) => (k in fill ? fill[k] : m));
+  }
+
+  async function sendOrderConfirmSms(id) {
+    if (!(await saveRequestProgress(id, true))) return;
+    const r = requests.find(x => x.id === id);
+    if (r) openSmsApp(r, buildOrderConfirmSms(r));
   }
 
   // ─── 상담 신청 안내 문자 ───
@@ -1245,7 +1380,7 @@
 ━━━━━━━━━━━━━━
 위 안내 내용을 확인하셨다면
 이 문자에 "동의합니다" 라고 회신 부탁드립니다.
-회신이 확인되면 바로 개통 절차를 진행해 드릴게요.
+회신이 확인되면 담당자가 주문 내용 확인 문자를 보내드릴게요.
 
 ※ 문자 발송 후 24시간 내 회신이 없으면
  상담 신청이 자동 취소되는 점 양해 부탁드립니다.
@@ -1267,8 +1402,10 @@
   // 폰에서 누르면 문자 앱이 손님 번호 + 문구가 채워진 채로 열림. PC 등에서 대비해 문구도 복사해둠
   async function sendRequestSms(id) {
     const r = requests.find(x => x.id === id);
-    if (!r) return;
-    const text = buildRequestSms(r);
+    if (r) openSmsApp(r, buildRequestSms(r));
+  }
+
+  async function openSmsApp(r, text) {
     const to = (r.phone || '').replace(/\D/g, '');
     let copied = false;
     try { await navigator.clipboard.writeText(text); copied = true; } catch {}

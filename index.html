@@ -964,6 +964,11 @@
       discount_type: state.discount,
       plan: c.plan.name,
       monthly_estimate: Math.round(c.total),
+      // 신청 당시 금액 (주문 확인 문자에 들어감. 관리자가 나중에 고칠 수 있음)
+      device_price: c.v.price || 0,
+      common_subsidy: c.subsidy || 0,
+      extra_subsidy: c.baseDiscount || 0,
+      principal: c.principal || 0,
       customer_name: name,
       phone,
       birth_date: birth,
