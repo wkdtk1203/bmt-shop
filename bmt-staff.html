@@ -1,0 +1,1008 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BMT - 직원용</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+  :root {
+    --ink: #0f172a;
+    --ink-soft: #64748b;
+    --line: #e5e9f0;
+    --bg: #f4f6fb;
+    --panel: #ffffff;
+    --accent: #4f46e5;
+    --accent-soft: #eef0ff;
+    --danger: #dc2626;
+    --ok: #16a34a;
+    --radius: 12px;
+    --shadow-sm: 0 1px 2px rgba(15,23,42,0.04), 0 1px 3px rgba(15,23,42,0.06);
+    --shadow-md: 0 8px 24px rgba(15,23,42,0.10);
+    --shadow-lg: 0 16px 40px rgba(15,23,42,0.16);
+    font-family: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Segoe UI", "Malgun Gothic", sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    color: var(--ink); min-height: 100vh; -webkit-font-smoothing: antialiased; letter-spacing: -0.01em;
+    background: radial-gradient(900px 360px at 50% -120px, #e3e7ff 0%, rgba(227,231,255,0) 70%) no-repeat, var(--bg);
+    background-attachment: fixed;
+  }
+  input:focus, select:focus, textarea:focus { outline: none; border-color: var(--accent) !important; box-shadow: 0 0 0 3px rgba(79,70,229,0.15); background: #fff !important; }
+  button { font-family: inherit; transition: background 0.15s, opacity 0.15s, border-color 0.15s, box-shadow 0.15s; }
+
+  /* ---------- Login ---------- */
+  #login-screen, #signup-screen {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    background: radial-gradient(800px 500px at 20% 0%, #6366f1 0%, rgba(99,102,241,0) 60%), linear-gradient(145deg, #1e1b4b, #312e81 55%, #4338ca);
+  }
+  .login-card {
+    width: 100%;
+    max-width: 360px;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    padding: 38px 34px;
+    box-shadow: 0 24px 60px rgba(15, 12, 60, 0.45);
+  }
+  .brand {
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    color: var(--accent);
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+  .login-card h1 {
+    font-size: 21px;
+    font-weight: 700;
+    margin-bottom: 26px;
+    color: var(--ink);
+  }
+  .field { margin-bottom: 14px; }
+  .field label {
+    display: block;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--ink-soft);
+    margin-bottom: 6px;
+  }
+  .field input {
+    width: 100%;
+    padding: 12px 13px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    font-size: 14px;
+    background: #f8fafc;
+  }
+  .field input:focus {
+    outline: none;
+    border-color: var(--accent);
+    background: #fff;
+  }
+  .btn-primary {
+    width: 100%;
+    padding: 12px;
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    border-radius: 10px;
+    font-size: 14.5px;
+    font-weight: 700;
+    cursor: pointer;
+    margin-top: 8px;
+    box-shadow: 0 6px 16px rgba(79,70,229,0.35);
+  }
+  .btn-primary:hover { opacity: 0.92; transform: translateY(-1px); }
+  .login-foot {
+    text-align: center;
+    font-size: 12.5px;
+    color: var(--ink-soft);
+    margin-top: 16px;
+  }
+
+  /* ---------- App shell ---------- */
+  #app-screen { display: none; min-height: 100vh; }
+  .topbar {
+    height: 60px;
+    background: rgba(255,255,255,0.85);
+    backdrop-filter: saturate(180%) blur(10px);
+    position: sticky; top: 0; z-index: 700;
+    border-bottom: 1px solid var(--line);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 20px;
+  }
+  .topbar .brand { margin: 0; }
+  .topbar-right { display: flex; align-items: center; gap: 14px; font-size: 13px; color: var(--ink-soft); }
+  .topbar-right button {
+    background: #fff; border: 1px solid var(--line); border-radius: 8px;
+    padding: 7px 13px; font-size: 12.5px; font-weight: 600; cursor: pointer; color: var(--ink-soft);
+  }
+  .topbar-right button:hover { background: var(--bg); color: var(--ink);
+  }
+
+  .tabs {
+    display: flex;
+    gap: 4px;
+    padding: 12px 20px 0;
+    background: var(--panel);
+    position: sticky; top: 60px; z-index: 650;
+    border-bottom: 1px solid var(--line);
+  }
+  .tab {
+    padding: 10px 16px;
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--ink-soft);
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+  }
+  .tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+  main { padding: 24px 20px 60px; max-width: 920px; margin: 0 auto; }
+  .table-scroll { overflow-x: auto; border-radius: var(--radius); }
+  .table-scroll table { min-width: 1000px; }
+  .panel-title {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin-bottom: 16px;
+  }
+  .panel-title h2 { font-size: 19px; font-weight: 800; letter-spacing: -0.02em; }
+  .panel-title span { font-size: 12.5px; color: var(--ink-soft); }
+  .btn-excel {
+    padding: 8px 14px;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--accent);
+    cursor: pointer;
+    box-shadow: var(--shadow-sm);
+  }
+  .btn-excel:hover { background: var(--accent-soft); }
+
+  table { width: 100%; border-collapse: collapse; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow-sm); }
+  th, td { text-align: left; padding: 13px 14px; font-size: 13.5px; }
+  th { background: #f8fafc; color: var(--ink-soft); font-weight: 600; font-size: 12px; border-bottom: 1px solid var(--line); }
+  tbody tr:hover td { background: #fafbff; }
+  tr:not(:last-child) td { border-bottom: 1px solid var(--line); }
+  .swatch { display: inline-flex; align-items: center; gap: 6px; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; border: 1px solid rgba(0,0,0,0.1); }
+  .qty-low { color: var(--danger); font-weight: 700; }
+
+  .order-form { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow-sm); padding: 20px; margin-bottom: 20px; }
+  .order-form .row { display: flex; gap: 10px; margin-bottom: 12px; flex-wrap: wrap; }
+  .order-form select, .order-form input[type=number] {
+    padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; font-size: 13.5px; background: #f8fafc;
+  }
+  .order-form select { flex: 2; min-width: 160px; }
+  .order-form input[type=number] { flex: 1; min-width: 90px; }
+  .btn-add { padding: 10px 18px; background: var(--accent-soft); color: var(--accent); border: none; border-radius: 10px; font-weight: 700; font-size: 13px; cursor: pointer; }
+  .btn-submit { padding: 12px 20px; background: var(--accent); color: #fff; border: none; border-radius: 10px; font-weight: 700; font-size: 13.5px; cursor: pointer; box-shadow: 0 4px 10px rgba(79,70,229,0.28); }
+
+  .badge { font-size: 11.5px; font-weight: 700; padding: 3px 9px; border-radius: 999px; }
+  .badge-wait { background: #fef3c7; color: #b45309; }
+  .badge-ok { background: #dcfce7; color: #15803d; }
+  .badge-no { background: #fee2e2; color: #b91c1c; }
+
+  .empty { text-align: center; padding: 40px 20px; color: var(--ink-soft); font-size: 13.5px; }
+
+  .search-bar { margin-bottom: 14px; }
+  .search-bar input {
+    width: 100%;
+    max-width: 320px;
+    padding: 11px 15px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    font-size: 13.5px;
+    background: var(--panel);
+    box-shadow: var(--shadow-sm);
+  }
+  .search-bar input:focus { outline: none; border-color: var(--accent); }
+
+  .brand-filter { display: flex; gap: 7px; margin-top: 10px; }
+  .brand-btn {
+    padding: 7px 16px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--panel);
+    color: var(--ink-soft);
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .brand-btn.active { background: var(--accent); border-color: var(--accent); color: #fff; box-shadow: 0 4px 10px rgba(79,70,229,0.3); }
+
+  .brand-section-title {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    color: var(--ink-soft);
+    margin: 18px 2px 8px;
+    }
+  .brand-section-title:first-child { margin-top: 0; }
+
+  .model-card {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    margin-bottom: 10px;
+    overflow: hidden;
+    box-shadow: var(--shadow-sm);
+    transition: box-shadow 0.15s;
+  }
+  .model-card:hover { box-shadow: var(--shadow-md); }
+  .model-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 16px;
+    cursor: pointer;
+  }
+  .model-row:hover { background: #fafbff; }
+  .model-icon {
+    width: 38px; height: 38px; border-radius: 11px; background: var(--accent-soft);
+    display: flex; align-items: center; justify-content: center; font-size: 16px; flex-shrink: 0;
+  }
+  .model-info { flex: 1; min-width: 0; }
+  .model-name { font-size: 14.5px; font-weight: 700; }
+  .model-sub { font-size: 12px; color: var(--ink-soft); margin-top: 2px; }
+  .model-qty { display: flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 700; flex-shrink: 0; }
+  .model-qty .unit { font-size: 12px; font-weight: 600; color: var(--ink-soft); margin-left: 2px; }
+  .model-qty .chevron { color: var(--ink-soft); font-size: 13px; transition: transform 0.15s; }
+  .model-card.expanded .chevron { transform: rotate(180deg); }
+
+  .color-list { display: none; border-top: 1px solid var(--line); }
+  .model-card.expanded .color-list { display: block; }
+  .color-row {
+    display: flex; align-items: center; gap: 10px;
+    padding: 11px 16px 11px 34px;
+    cursor: pointer;
+    border-top: 1px solid var(--line);
+  }
+  .color-row:first-child { border-top: none; }
+  .color-row:hover { background: #fafbff; }
+  .color-row .dot { width: 12px; height: 12px; border-radius: 50%; flex-shrink: 0; border: 1px solid rgba(0,0,0,0.1); }
+  .color-row .color-name { font-size: 13.5px; font-weight: 600; flex: 1; }
+  .color-row .color-code { font-size: 11.5px; color: var(--ink-soft); margin-right: 10px; }
+  .color-row .color-qty { font-size: 13.5px; font-weight: 700; }
+  .color-row .color-qty.low, .model-qty .low { color: var(--danger); }
+  .reserve-notice {
+    background: #fef3c7; color: #92400e; border-radius: 10px; padding: 10px 12px;
+    font-size: 12.5px; line-height: 1.5; margin: -8px 0 16px;
+  }
+  .res-pill {
+    display: inline-block; background: #fef3c7; color: #b45309; font-size: 10.5px; font-weight: 700;
+    padding: 2px 7px; border-radius: 999px; margin-left: 6px; vertical-align: middle;
+  }
+
+  #toast {
+    position: fixed;
+    left: 50%;
+    bottom: 32px;
+    transform: translateX(-50%) translateY(20px);
+    background: #0f172a;
+    color: #f8fafc;
+    padding: 13px 22px;
+    border-radius: 12px;
+    font-size: 13.5px;
+    font-weight: 600;
+    box-shadow: var(--shadow-lg);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.22s, transform 0.22s;
+    z-index: 999;
+  }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  #toast.warn { background: var(--danger); }
+
+  /* ---------- 주문 모달 ---------- */
+  #modal-backdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.5);
+    backdrop-filter: blur(2px);
+    z-index: 900;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  #modal-backdrop.show { display: flex; }
+  .modal {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    width: 100%;
+    max-width: 420px;
+    padding: 28px 28px 24px;
+    box-shadow: var(--shadow-lg);
+    max-height: 90vh;
+    overflow-y: auto;
+  }
+  .modal h3 { font-size: 18px; font-weight: 800; letter-spacing: -0.02em; margin-bottom: 4px; }
+  .modal .modal-sub { font-size: 13px; color: var(--ink-soft); margin-bottom: 20px; }
+  .modal .field { margin-bottom: 13px; }
+  .modal .field input[type=text],
+  .modal .field input[type=tel],
+  .modal .field input[type=number],
+  .modal .field select,
+  .modal .field textarea {
+    width: 100%;
+    padding: 11px 12px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    font-size: 13.5px;
+    background: #f8fafc;
+    font-family: inherit;
+  }
+  .modal .field textarea { resize: vertical; min-height: 64px; }
+  .modal .field input:focus,
+  .modal .field select:focus,
+  .modal .field textarea:focus { outline: none; border-color: var(--accent); background: #fff; }
+  .check-row {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 11px 12px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: #f8fafc;
+    font-size: 13.5px;
+    cursor: pointer;
+    margin-bottom: 20px;
+  }
+  .check-row input { width: 17px; height: 17px; accent-color: var(--accent); cursor: pointer; }
+  .modal-actions { display: flex; gap: 8px; }
+  .modal-actions button {
+    flex: 1;
+    padding: 12px;
+    border-radius: 10px;
+    font-size: 13.5px;
+    font-weight: 700;
+    cursor: pointer;
+    border: none;
+  }
+  .btn-cancel { background: #f1f5f9; color: var(--ink-soft); }
+  .btn-confirm { background: var(--accent); color: #fff; box-shadow: 0 4px 10px rgba(79,70,229,0.28); }
+
+  .row-order { display: flex; align-items: center; gap: 6px; }
+  .row-order input {
+    width: 54px;
+    padding: 6px 8px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    font-size: 13px;
+    background: #f8fafc;
+  }
+  .row-order button {
+    padding: 7px 12px;
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    border-radius: 6px;
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .row-order button:disabled { background: var(--line); color: var(--ink-soft); cursor: not-allowed; }
+</style>
+</head>
+<body>
+
+<!-- ============ 로그인 화면 ============ -->
+<div id="login-screen">
+  <div class="login-card">
+    <div class="brand">BMT</div>
+    <h1>직원 로그인</h1>
+    <div class="field">
+      <label>이메일</label>
+      <input type="text" id="login-id" placeholder="이메일 입력">
+    </div>
+    <div class="field">
+      <label>비밀번호</label>
+      <input type="password" id="login-pw" placeholder="비밀번호 입력">
+    </div>
+    <button class="btn-primary" onclick="doLogin()">로그인</button>
+    <div class="login-foot">계정이 없으신가요? <a href="#" onclick="toggleAuthView(event)">회원가입</a></div>
+  </div>
+</div>
+
+<!-- ============ 회원가입 화면 ============ -->
+<div id="signup-screen" style="display:none;">
+  <div class="login-card">
+    <div class="brand">BMT</div>
+    <h1>직원 회원가입</h1>
+    <div class="field">
+      <label>이름</label>
+      <input type="text" id="signup-name" placeholder="이름">
+    </div>
+    <div class="field">
+      <label>소속 대리점</label>
+      <input type="text" id="signup-dealer" placeholder="소속 대리점명">
+    </div>
+    <div class="field">
+      <label>이메일</label>
+      <input type="text" id="signup-id" placeholder="이메일 입력">
+    </div>
+    <div class="field">
+      <label>비밀번호</label>
+      <input type="password" id="signup-pw" placeholder="비밀번호 (6자 이상)">
+    </div>
+    <button class="btn-primary" onclick="doSignup()">가입 신청</button>
+    <div class="login-foot">이미 계정이 있으신가요? <a href="#" onclick="toggleAuthView(event)">로그인</a></div>
+  </div>
+</div>
+
+<!-- ============ 앱 화면 ============ -->
+<div id="app-screen">
+  <div class="topbar">
+    <div class="brand">BMT</div>
+    <div class="topbar-right">
+      <span id="user-label">직원님</span>
+      <button onclick="doLogout()">로그아웃</button>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <div class="tab active" data-tab="stock" onclick="switchTab('stock')">재고 조회</div>
+    <div class="tab" data-tab="my" onclick="switchTab('my')">내 주문현황</div>
+  </div>
+
+  <main>
+    <!-- 재고 조회 -->
+    <section id="tab-stock">
+      <div class="panel-title">
+        <h2>재고 조회</h2>
+        <span id="stock-count">0개 품목</span>
+      </div>
+      <div class="search-bar">
+        <input type="text" id="stock-search" placeholder="모델명/모델코드 검색 (예: 갤럭시 S25, s938)" oninput="renderStock()">
+        <div class="brand-filter">
+          <button class="brand-btn active" data-brand="전체" onclick="setBrand('전체')">전체</button>
+          <button class="brand-btn" data-brand="삼성" onclick="setBrand('삼성')">삼성</button>
+          <button class="brand-btn" data-brand="애플" onclick="setBrand('애플')">애플</button>
+          <button class="brand-btn" id="expand-all-btn" onclick="toggleExpandAll()" style="margin-left:auto;">전체 펼치기</button>
+        </div>
+      </div>
+      <div id="stock-groups"></div>
+    </section>
+
+    <!-- 내 주문현황 -->
+    <section id="tab-my" style="display:none;">
+      <div class="panel-title">
+        <h2>내 주문현황</h2>
+        <button class="btn-excel" onclick="exportMyOrders()">엑셀 다운로드</button>
+      </div>
+      <div class="brand-filter" id="my-status-filter" style="margin: 0 0 14px;">
+        <button class="brand-btn" data-status="received" onclick="setMyStatus('received')">접수완료</button>
+        <button class="brand-btn" data-status="assigned" onclick="setMyStatus('assigned')">배정완료</button>
+        <button class="brand-btn active" data-status="all" onclick="setMyStatus('all')">전체</button>
+      </div>
+      <div class="table-scroll">
+      <table>
+        <thead><tr><th>주문일</th><th>고객명</th><th>전화번호</th><th>모델</th><th>색상</th><th>수량</th><th>가입유형</th><th>유심</th><th>택배/송장번호</th><th>단말기 일련번호</th><th>메모</th><th>상태</th></tr></thead>
+        <tbody id="my-orders-body"></tbody>
+      </table>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div id="modal-backdrop">
+  <div class="modal">
+    <h3 id="modal-title">주문 정보 입력</h3>
+    <div class="modal-sub" id="modal-product">-</div>
+    <div id="reserve-notice" class="reserve-notice" style="display:none;">
+      📌 현재 재고가 없어 <b>예약</b>으로 접수돼요. 입고되면 배정돼요.
+    </div>
+
+    <div class="field">
+      <label>고객명</label>
+      <input type="text" id="cust-name" placeholder="홍길동">
+    </div>
+    <div class="field">
+      <label>전화번호</label>
+      <input type="tel" id="cust-phone" placeholder="010-1234-5678" oninput="autoFormatPhone(this)" maxlength="13">
+    </div>
+    <div class="field">
+      <label>주소</label>
+      <input type="text" id="cust-addr" placeholder="서울시 강남구 ...">
+    </div>
+    <div class="field">
+      <label>가입유형</label>
+      <select id="cust-type">
+        <option value="기변" selected>기변</option>
+        <option value="신규">신규</option>
+        <option value="MNP">MNP</option>
+      </select>
+    </div>
+
+    <label class="check-row">
+      <input type="checkbox" id="cust-usim">
+      <span>유심 동봉</span>
+    </label>
+
+    <div class="field">
+      <label>메모</label>
+      <textarea id="cust-memo" placeholder="전달사항이 있으면 입력해주세요"></textarea>
+    </div>
+
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeModal()">취소</button>
+      <button class="btn-confirm" id="order-confirm-btn" onclick="confirmOrder()">주문 접수</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="supabase-config.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+  let currentUser = null;
+  let currentProfile = null;
+  let products = [];
+  let myOrders = [];
+
+  function toggleAuthView(e) {
+    if (e) e.preventDefault();
+    const toSignup = document.getElementById('login-screen').style.display !== 'none';
+    document.getElementById('login-screen').style.display = toSignup ? 'none' : 'flex';
+    document.getElementById('signup-screen').style.display = toSignup ? 'flex' : 'none';
+  }
+
+  async function enterApp(user, profile) {
+    currentUser = user;
+    currentProfile = profile;
+    document.getElementById('login-screen').style.display = 'none';
+    document.getElementById('signup-screen').style.display = 'none';
+    document.getElementById('app-screen').style.display = 'block';
+    document.getElementById('user-label').textContent = profile.name + '님';
+    await loadStock();
+    await loadMyOrders();
+  }
+
+  async function restoreSession() {
+    const { data } = await supabaseClient.auth.getSession();
+    if (!data.session) return;
+    const { data: profile, error } = await supabaseClient
+      .from('profiles').select('*').eq('id', data.session.user.id).single();
+    if (error || !profile || profile.status !== '승인완료') return;
+    await enterApp(data.session.user, profile);
+  }
+
+  async function doLogin() {
+    const email = document.getElementById('login-id').value.trim();
+    const pw = document.getElementById('login-pw').value;
+    if (!email) { showToast('이메일을 입력해주세요.', true); return; }
+    if (!pw) { showToast('비밀번호를 입력해주세요.', true); return; }
+
+    const { data, error } = await supabaseClient.auth.signInWithPassword({
+      email: email,
+      password: pw
+    });
+    if (error) { showToast('이메일 또는 비밀번호가 올바르지 않습니다.', true); return; }
+
+    const { data: profile, error: profileError } = await supabaseClient
+      .from('profiles').select('*').eq('id', data.user.id).single();
+    if (profileError || !profile) {
+      await supabaseClient.auth.signOut();
+      showToast('계정 정보를 불러올 수 없습니다.', true);
+      return;
+    }
+    if (profile.status !== '승인완료') {
+      await supabaseClient.auth.signOut();
+      showToast(profile.status === '승인취소'
+        ? '승인이 취소된 계정입니다. 관리자에게 문의해주세요.'
+        : '관리자 승인 대기 중인 계정입니다.', true);
+      return;
+    }
+
+    await enterApp(data.user, profile);
+  }
+
+  async function doSignup() {
+    const name = document.getElementById('signup-name').value.trim();
+    const dealer = document.getElementById('signup-dealer').value.trim();
+    const email = document.getElementById('signup-id').value.trim();
+    const pw = document.getElementById('signup-pw').value;
+    if (!name) { showToast('이름을 입력해주세요.', true); return; }
+    if (!dealer) { showToast('소속 대리점을 입력해주세요.', true); return; }
+    if (!email) { showToast('이메일을 입력해주세요.', true); return; }
+    if (!pw || pw.length < 6) { showToast('비밀번호는 6자 이상이어야 합니다.', true); return; }
+
+    const { error } = await supabaseClient.auth.signUp({
+      email: email,
+      password: pw,
+      options: { data: { name: name, group_name: dealer } }
+    });
+    if (error) { showToast('가입 신청에 실패했습니다: ' + error.message, true); return; }
+
+    await supabaseClient.auth.signOut();
+    showToast('가입 신청이 완료되었습니다. 관리자 승인 후 로그인해주세요.');
+    document.getElementById('signup-name').value = '';
+    document.getElementById('signup-dealer').value = '';
+    document.getElementById('signup-id').value = '';
+    document.getElementById('signup-pw').value = '';
+    toggleAuthView();
+  }
+
+  async function doLogout() {
+    await supabaseClient.auth.signOut();
+    currentUser = null;
+    currentProfile = null;
+    document.getElementById('app-screen').style.display = 'none';
+    document.getElementById('login-screen').style.display = 'flex';
+    document.getElementById('login-id').value = '';
+    document.getElementById('login-pw').value = '';
+  }
+
+  const BRAND_ORDER = ['삼성', '애플'];
+  const MODEL_RELEASE_ORDER = [
+    '갤럭시 Z 폴드8 울트라',
+    '갤럭시 Z 폴드8',
+    '갤럭시 Z 플립8',
+    '갤럭시 S26 울트라',
+    '갤럭시 S26',
+    '아이폰 17 프로맥스',
+    '아이폰 17 프로',
+    '아이폰 에어',
+    '갤럭시 S25 울트라',
+    '갤럭시 점프5'
+  ];
+  function getModelRank(name) {
+    const idx = MODEL_RELEASE_ORDER.findIndex(m => name.startsWith(m));
+    return idx === -1 ? MODEL_RELEASE_ORDER.length : idx;
+  }
+  function sortProductsByRelease(list) {
+    return list.sort((a, b) => {
+      const brandDiff = BRAND_ORDER.indexOf(a.brand) - BRAND_ORDER.indexOf(b.brand);
+      if (brandDiff !== 0) return brandDiff;
+      return getModelRank(a.name) - getModelRank(b.name);
+    });
+  }
+
+  async function loadStock() {
+    const { data, error } = await supabaseClient.from('products').select('*').order('name');
+    if (error) { showToast('재고 정보를 불러오지 못했습니다.', true); return; }
+    products = sortProductsByRelease(data.map(p => ({ ...p, colorHex: p.color_hex })));
+    renderStock();
+  }
+
+  async function loadMyOrders() {
+    const { data, error } = await supabaseClient
+      .from('orders').select('*').eq('staff_id', currentUser.id).order('order_date', { ascending: false });
+    if (error) { showToast('주문 내역을 불러오지 못했습니다.', true); return; }
+    myOrders = data.map(o => ({
+      date: o.order_date, model: o.model, color: o.color, qty: o.qty || 1, reservation: !!o.is_reservation,
+      customer: o.customer_name, phone: o.phone, addr: o.address,
+      type: o.join_type, method: o.method, usim: o.usim, memo: o.memo, status: o.status,
+      carrier: o.carrier, invoice: o.invoice_no, serial: o.serial_no, usimNo: o.usim_no
+    }));
+    renderMyOrders();
+  }
+
+  function switchTab(name) {
+    document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.tab === name));
+    document.getElementById('tab-stock').style.display = name === 'stock' ? 'block' : 'none';
+    document.getElementById('tab-my').style.display = name === 'my' ? 'block' : 'none';
+  }
+
+  let currentBrand = '전체';
+
+  function setBrand(brand) {
+    currentBrand = brand;
+    document.querySelectorAll('.brand-btn').forEach(b => b.classList.toggle('active', b.dataset.brand === brand));
+    renderStock();
+  }
+
+  let stockGroups = [];
+  let expandedModels = new Set();
+  let allExpanded = false;
+
+  function renderStock() {
+    const normalize = s => String(s || '').toLowerCase().replace(/[\s\-_]/g, '');
+    const keyword = normalize(document.getElementById('stock-search').value);
+    const filtered = products
+      .filter(p => !keyword || normalize(p.name).includes(keyword) || normalize(p.model_code || guessModelCode(p.name)).includes(keyword))
+      .filter(p => currentBrand === '전체' || p.brand === currentBrand);
+
+    const groupMap = new Map();
+    filtered.forEach(p => {
+      const key = p.brand + '|' + p.name;
+      if (!groupMap.has(key)) {
+        groupMap.set(key, { key, brand: p.brand, name: p.name, price: p.price, subsidy_amount: p.subsidy_amount, variants: [] });
+      }
+      groupMap.get(key).variants.push(p);
+    });
+    stockGroups = Array.from(groupMap.values());
+
+    const container = document.getElementById('stock-groups');
+    if (stockGroups.length === 0) {
+      container.innerHTML = `<div class="empty">검색 결과가 없습니다.</div>`;
+      document.getElementById('stock-count').textContent = '0개 품목';
+      return;
+    }
+
+    const brandOrder = ['삼성', '애플'];
+    const brands = Array.from(new Set(stockGroups.map(g => g.brand))).sort((a, b) => {
+      const ai = brandOrder.indexOf(a), bi = brandOrder.indexOf(b);
+      return (ai === -1 ? 99 : ai) - (bi === -1 ? 99 : bi);
+    });
+
+    container.innerHTML = brands.map(brand => {
+      const groups = stockGroups.filter(g => g.brand === brand);
+      const cards = groups.map(g => {
+        const totalQty = g.variants.reduce((s, v) => s + Math.max(v.qty, 0), 0);
+        const isExpanded = expandedModels.has(g.key);
+        const colorRows = g.variants.map(v => {
+          const avail = Math.max(v.qty, 0);
+          return `
+          <div class="color-row" onclick="orderFromStock(${v.id})">
+            <span class="dot" style="background:${v.colorHex || '#ccc'}"></span>
+            <span class="color-name">${v.color}</span>
+            <span class="color-code">${v.model_code || guessModelCode(v.name)}</span>
+            <span class="color-qty ${avail < 3 ? 'low' : ''}">${avail}대</span>
+          </div>
+        `; }).join('');
+        return `
+          <div class="model-card ${isExpanded ? 'expanded' : ''}">
+            <div class="model-row" onclick="toggleModelExpand('${g.key}')">
+              <div class="model-icon">📱</div>
+              <div class="model-info">
+                <div class="model-name">${g.name}</div>
+                <div class="model-sub">재고 ${g.variants.length}가지 색상 · 총 ${totalQty}대 · ${g.price.toLocaleString()}원</div>
+              </div>
+              <div class="model-qty">
+                <span class="${totalQty < 3 ? 'low' : ''}">${totalQty}<span class="unit">대</span></span>
+                <span class="chevron">⌄</span>
+              </div>
+            </div>
+            <div class="color-list">${colorRows}</div>
+          </div>
+        `;
+      }).join('');
+      return `<div class="brand-section-title">${brand}</div>${cards}`;
+    }).join('');
+
+    document.getElementById('stock-count').textContent = stockGroups.length + '개 품목';
+  }
+
+  function toggleModelExpand(key) {
+    if (expandedModels.has(key)) expandedModels.delete(key);
+    else expandedModels.add(key);
+    renderStock();
+  }
+
+  function toggleExpandAll() {
+    allExpanded = !allExpanded;
+    const btn = document.getElementById('expand-all-btn');
+    if (allExpanded) {
+      stockGroups.forEach(g => expandedModels.add(g.key));
+      btn.textContent = '전체 접기';
+    } else {
+      expandedModels.clear();
+      btn.textContent = '전체 펼치기';
+    }
+    renderStock();
+  }
+
+  function showToast(msg, isWarn, ms = 2600) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.className = 'show' + (isWarn ? ' warn' : '');
+    clearTimeout(window._toastTimer);
+    window._toastTimer = setTimeout(() => { t.className = ''; }, ms);
+  }
+
+  let pendingProduct = null;
+
+  function orderFromStock(productId) {
+    const product = products.find(p => p.id === productId);
+    if (!product) return;
+    pendingProduct = product;
+    const isReserve = product.qty < 1;
+    document.getElementById('modal-title').textContent = isReserve ? '예약 정보 입력' : '주문 정보 입력';
+    document.getElementById('order-confirm-btn').textContent = isReserve ? '예약 접수' : '주문 접수';
+    document.getElementById('reserve-notice').style.display = isReserve ? 'block' : 'none';
+    document.getElementById('modal-product').textContent = `${product.name} · ${product.color} · 1대`;
+    document.getElementById('cust-name').value = '';
+    document.getElementById('cust-phone').value = '';
+    document.getElementById('cust-addr').value = '';
+    document.getElementById('cust-type').value = '기변';
+    document.getElementById('cust-usim').checked = false;
+    document.getElementById('cust-memo').value = '';
+    document.getElementById('modal-backdrop').classList.add('show');
+    document.getElementById('cust-name').focus();
+  }
+
+  function closeModal() {
+    document.getElementById('modal-backdrop').classList.remove('show');
+    pendingProduct = null;
+  }
+
+  async function confirmOrder() {
+    if (pendingProduct === null) return;
+    const name = document.getElementById('cust-name').value.trim();
+    const phone = document.getElementById('cust-phone').value.trim();
+    const addr = document.getElementById('cust-addr').value.trim();
+    const type = document.getElementById('cust-type').value;
+    const usim = document.getElementById('cust-usim').checked;
+    const memo = document.getElementById('cust-memo').value.trim();
+    const method = '택배';
+
+    const qty = 1;
+
+    if (!name) { showToast('고객명을 입력해주세요.', true); return; }
+    if (!phone) { showToast('전화번호를 입력해주세요.', true); return; }
+    if (!addr) { showToast('주소를 입력해주세요.', true); return; }
+
+    const product = pendingProduct;
+
+    const { data: cur } = await supabaseClient.from('products').select('qty').eq('id', product.id).single();
+    const stock = cur ? cur.qty : product.qty;
+    const isReservation = stock < 1;
+
+    const now = new Date();
+    const localDate = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+
+    const { error: orderError } = await supabaseClient.from('orders').insert({
+      order_date: localDate,
+      staff_id: currentUser.id,
+      staff_group: currentProfile.group_name,
+      customer_name: name,
+      phone: phone,
+      address: addr,
+      model: product.name,
+      color: product.color,
+      join_type: type,
+      method: method,
+      usim: usim,
+      qty: qty,
+      is_reservation: isReservation,
+      memo: memo,
+      status: '승인대기'
+    });
+    if (orderError) { showToast('주문 접수에 실패했습니다: ' + orderError.message, true); return; }
+
+    const { error: qtyError } = await supabaseClient
+      .from('products').update({ qty: stock - qty }).eq('id', product.id);
+    if (qtyError) { showToast('재고 수량 갱신에 실패했습니다.', true); }
+
+    closeModal();
+    await loadStock();
+    await loadMyOrders();
+    showToast(isReservation
+      ? `${name}님 / ${product.name} 예약으로 접수되었습니다. 입고되면 배정돼요.`
+      : `${name}님 / ${product.name} 주문 접수되었습니다.`, false, isReservation ? 4000 : undefined);
+  }
+
+  let myStatusFilter = 'all';
+
+  function esc(s) {
+    return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  }
+
+  const orderStatusGroup = status =>
+    status === '배정완료' ? 'assigned' : (status === '승인대기' || status === '대기') ? 'received' : 'other';
+
+  const orderStatusLabel = status => orderStatusGroup(status) === 'received' ? '접수완료' : status;
+
+  function setMyStatus(status) {
+    myStatusFilter = status;
+    renderMyOrders();
+  }
+
+  function renderMyOrders() {
+    const body = document.getElementById('my-orders-body');
+    const counts = {
+      received: myOrders.filter(o => orderStatusGroup(o.status) === 'received').length,
+      assigned: myOrders.filter(o => orderStatusGroup(o.status) === 'assigned').length,
+      all: myOrders.length
+    };
+    const labels = { received: '접수완료', assigned: '배정완료', all: '전체' };
+    document.querySelectorAll('#my-status-filter .brand-btn').forEach(b => {
+      b.classList.toggle('active', b.dataset.status === myStatusFilter);
+      b.textContent = `${labels[b.dataset.status]} ${counts[b.dataset.status]}`;
+    });
+
+    const list = myStatusFilter === 'all' ? myOrders : myOrders.filter(o => orderStatusGroup(o.status) === myStatusFilter);
+    if (list.length === 0) {
+      const msg = myOrders.length === 0 ? '주문 내역이 없습니다.' : `${labels[myStatusFilter]} 상태의 주문이 없습니다.`;
+      body.innerHTML = `<tr><td colspan="12" class="empty">${msg}</td></tr>`;
+      return;
+    }
+    const lines = v => esc(v || '').split(/[\s,]+/).filter(Boolean).join('<br>') || '-';
+    body.innerHTML = list.map(o => {
+      const group = orderStatusGroup(o.status);
+      const badgeClass = (group === 'assigned' || o.status === '승인완료') ? 'badge-ok' : o.status === '반려' ? 'badge-no' : 'badge-wait';
+      const usim = o.usim
+        ? `<span class="badge badge-ok">동봉</span>${o.usimNo ? `<div style="font-size:12.5px; margin-top:4px;">${lines(o.usimNo)}</div>` : ''}`
+        : '<span style="color:var(--ink-soft)">-</span>';
+      const delivery = o.invoice ? esc(`${o.carrier || ''} ${o.invoice}`.trim()) : '-';
+      return `
+        <tr>
+          <td>${o.date}</td>
+          <td>${esc(o.customer) || '-'}</td>
+          <td>${formatPhone(o.phone)}</td>
+          <td>${esc(o.model)}</td>
+          <td>${esc(o.color)}</td>
+          <td><b>${o.qty}</b>대${o.reservation && orderStatusGroup(o.status) === 'received' ? '<span class="res-pill">예약</span>' : ''}</td>
+          <td>${esc(o.type) || '-'}</td>
+          <td>${usim}</td>
+          <td>${delivery}</td>
+          <td>${lines(o.serial)}</td>
+          <td>${esc(o.memo) || '-'}</td>
+          <td><span class="badge ${badgeClass}">${orderStatusLabel(o.status)}</span></td>
+        </tr>
+      `;
+    }).join('');
+  }
+
+  function autoFormatPhone(input) {
+    const digits = input.value.replace(/\D/g, '').slice(0, 11);
+    let formatted = digits;
+    if (digits.length > 3 && digits.length <= 7) {
+      formatted = digits.replace(/(\d{3})(\d+)/, '$1-$2');
+    } else if (digits.length > 7) {
+      formatted = digits.replace(/(\d{3})(\d{4})(\d+)/, '$1-$2-$3');
+    }
+    input.value = formatted;
+  }
+
+  function formatPhone(raw) {
+    if (!raw) return '-';
+    const digits = raw.replace(/\D/g, '');
+    if (digits.length === 11) return digits.replace(/(\d{3})(\d{4})(\d{4})/, '$1-$2-$3');
+    if (digits.length === 10) return digits.replace(/(\d{3})(\d{3})(\d{4})/, '$1-$2-$3');
+    return raw;
+  }
+  function exportMyOrders() {
+    if (myOrders.length === 0) { showToast('다운로드할 주문 내역이 없습니다.', true); return; }
+
+    const rows = myOrders.map(o => ({
+      '주문일': o.date,
+      '고객명': o.customer || '',
+      '전화번호': formatPhone(o.phone),
+      '주소': o.addr || '',
+      '모델': o.model,
+      '색상': o.color,
+      '수량': o.qty,
+      '가입유형': o.type || '',
+      '유심동봉': o.usim ? 'O' : 'X',
+      '유심번호': o.usimNo || '',
+      '택배사': o.carrier || '',
+      '송장번호': o.invoice || '',
+      '단말기일련번호': o.serial || '',
+      '메모': o.memo || '',
+      '상태': orderStatusLabel(o.status)
+    }));
+
+    const ws = XLSX.utils.json_to_sheet(rows);
+    ws['!cols'] = [
+      { wch: 12 }, { wch: 10 }, { wch: 15 }, { wch: 28 },
+      { wch: 26 }, { wch: 10 }, { wch: 6 }, { wch: 10 }, { wch: 10 }, { wch: 20 },
+      { wch: 12 }, { wch: 16 }, { wch: 20 }, { wch: 24 }, { wch: 10 }
+    ];
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, '내 주문현황');
+
+    const today = new Date().toISOString().slice(0, 10);
+    XLSX.writeFile(wb, `BMT_주문현황_${today}.xlsx`);
+    showToast('엑셀 파일이 다운로드되었습니다.');
+  }
+
+  restoreSession();
+</script>
+</body>
+</html>
