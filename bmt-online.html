@@ -169,6 +169,9 @@
   .req-prog-grid label.amt input { text-align: right; }
   .rp-sms { display: flex; align-items: center; gap: 10px; margin-top: 10px; font-size: 12px; color: var(--ink-soft); flex-wrap: wrap; }
   .rp-sms .ok { color: var(--ok); font-weight: 700; }
+  .req-url { margin-top: 6px; }
+  .req-url .btn-sm { white-space: nowrap; }
+  .req-url .ok { color: var(--ok); font-weight: 700; margin-top: 3px; }
 
   main { padding: 24px 20px 60px; max-width: 1080px; margin: 0 auto; }
   .table-scroll { overflow-x: auto; border-radius: var(--radius); }
@@ -1203,10 +1206,72 @@
             <select class="req-status ${REQ_CLASS[r.status] || ''}" onchange="setRequestStatus(${r.id}, this.value)">
               ${REQ_STATUSES.map(s => `<option ${s === r.status ? 'selected' : ''}>${s}</option>`).join('')}
             </select>
+            ${REQ_PROGRESS_STATUSES.includes(r.status) ? `<div class="req-url">
+              <button class="btn-sm btn-approve" onclick="sendApplyUrl(${r.id})">신청서 URL 전송</button>
+              ${r.apply_url_sent_at ? `<div class="req-sub ok">전송됨 · ${fmtShort(r.apply_url_sent_at)}</div>` : ''}
+            </div>` : ''}
           </td>
           <td style="white-space:nowrap;"><button class="btn-sm btn-approve" onclick="sendRequestSms(${r.id})">문자 보내기</button><button class="btn-sm btn-reject" onclick="deleteRequest(${r.id})">삭제</button></td>
         </tr>${REQ_PROGRESS_STATUSES.includes(r.status) ? renderRequestProgress(r) : ''}`;
     }).join('');
+  }
+
+  // KT 공식 온라인 신청서 주소 (모델코드 앞부분으로 찾음. 더 긴 코드가 우선: SM-F776NK512 > SM-F776)
+  const KT_APPLY_URLS = {
+    'SM-S741': '8ED94E20-6586-4E69-BAB2-52F69D3C7DB7',
+    'SM-S942': 'A74FD7D7-46D5-422D-ACA0-EA398092FEDB',
+    'SM-S942NK512': '15465260-BE00-43CD-9D6A-A2C33721324F',
+    'SM-S947': '2144D46C-0FEE-424F-9C20-F3EE88935AF9',
+    'SM-S947NK512': 'B4E81F82-0557-43CF-A40D-A24A4BEFC300',
+    'SM-S948': '677D7324-5E19-41DF-8310-2B4A820763E9',
+    'SM-S948NK512': 'A8720777-6B56-4C3E-8834-63AE0DAA21DB',
+    'SM-S931': '791C8342-6B56-4886-B60B-FD6431447740',
+    'SM-S938': 'D71DE44B-CC17-4C29-AB4B-9162A18678A4',
+    'SM-F776': 'E8BB7B97-9906-4ABF-B03D-B6888BF5238C',
+    'SM-F776NK512': 'F963F7A6-D245-478A-9053-FB38153B33D3',
+    'SM-F971': 'D9A25552-56F7-4566-8326-15E89D3444FD',
+    'SM-F971NK512': 'D6F5EB61-F47F-4B33-8F10-550560F24AEA',
+    'SM-F976': '38CDA833-5ECD-49C6-BFD5-000D7FF2DE93',
+    'SM-F976NK512': '15229E11-0AC3-4E2C-9135-EC048733FCA0',
+    'SM-F766': '2C9D8FEA-1380-4385-9AAD-A1BB54E46339',
+    'SM-F966': '9F6F7773-74BC-4A90-9895-9DA1EB82E410',
+    'AIP18P-256': 'D4FC12E5-25FF-43EA-88F7-C4EEA3369552',
+    'AIP18P-512': 'E448EBC2-7362-47F2-9778-A0ABEB7FB652',
+    'AIP18PM-256': '4468C1C7-3A6E-46CB-AC7B-9B90C1A3DD15',
+    'AIP18PM-512': '509B0139-1974-4663-91A0-478263D39863',
+    'AIP17-256': '9E3E2DAF-41A1-472D-9FD2-FD2682BA76B6',
+    'AIP17-512': 'B460B531-E6AF-4C99-AA9E-947853DC072D',
+    'AIP17P-256': 'E08F53B8-0BF6-4F8D-99B4-21E6B0B14B2D',
+    'AIP17P-512': '9E690CE8-3957-4DEF-BB06-1509BAFA17E7',
+    'AIP17PM-256': '5D13DD0E-708B-44F1-A33C-A2CDEE1B7A4A',
+    'AIP17PM-512': 'C91B0E65-8512-4BE7-98E5-20035707E43C',
+    'AIPAIR-256': '1EE7236E-7722-47AA-A21C-7C232DEEA6AD',
+  };
+  // 신청한 모델·색상 → 재고 품목의 모델코드 → 신청서 주소
+  function findApplyUrl(r) {
+    const p = products.find(x => x.name === r.model && x.color === r.color && x.model_code)
+      || products.find(x => x.name === r.model && x.model_code);
+    if (!p) return null;
+    const code = p.model_code.toUpperCase();
+    const key = Object.keys(KT_APPLY_URLS).filter(k => code.startsWith(k)).sort((a, b) => b.length - a.length)[0];
+    return key ? { code: p.model_code, key, url: 'https://online.kt.com/itg/online/index.do?prdcId=' + KT_APPLY_URLS[key] } : null;
+  }
+  function fmtShort(ts) {
+    const d = new Date(ts);
+    return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+  }
+  async function sendApplyUrl(id) {
+    const r = requests.find(x => x.id === id);
+    if (!r) return;
+    const hit = findApplyUrl(r);
+    if (!hit) return showToast(`${r.model} 모델의 신청서 주소를 못 찾았어요. 재고에 모델코드가 있는지 확인해주세요.`, true);
+    const again = r.apply_url_sent_at ? `\n\n※ ${fmtShort(r.apply_url_sent_at)}에 이미 보냈어요. 다시 보낼까요?` : '';
+    if (!confirm(`${r.customer_name}님(${formatPhone(r.phone)})에게 신청서 URL을 문자로 보낼까요?\n\n모델: ${r.model} ${r.color || ''}\n모델코드: ${hit.code} → ${hit.key}\n${hit.url}${again}`)) return;
+    const { data, error } = await supabaseClient.rpc('send_apply_url_sms', { p_id: id, p_url: hit.url });
+    if (error) return showToast('전송 실패: ' + error.message, true);
+    r.apply_url_sent_at = data;
+    renderRequests();
+    showToast(`${r.customer_name}님에게 신청서 URL을 보냈어요.`);
   }
 
   // 상담중·완료일 때: 금액, 기기 일련번호, (택배면) 송장번호, 메모 입력 줄
