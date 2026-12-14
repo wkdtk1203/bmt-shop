@@ -425,7 +425,15 @@
           <div class="field-hint">주민등록번호 앞 6자리와 뒤 첫 자리만 받아요.</div>
         </div>
         <div class="field">
-          <label>주소</label>
+          <label>받는 방법</label>
+          <div class="chips" id="f-delivery">
+            <button type="button" class="chip" data-v="택배" onclick="pickDelivery('택배')">택배</button>
+            <button type="button" class="chip" data-v="퀵" onclick="pickDelivery('퀵')">퀵</button>
+          </div>
+          <div class="field-hint" id="f-delivery-hint"></div>
+        </div>
+        <div class="field" id="f-addr-field" style="display:none;">
+          <label>배송 주소</label>
           <div class="addr-row">
             <input type="text" id="f-addr" maxlength="200" placeholder="주소 찾기를 눌러주세요" readonly onclick="findAddress()">
             <button type="button" class="addr-btn" onclick="findAddress()">주소 찾기</button>
@@ -447,7 +455,7 @@
         </div>
         <label class="agree">
           <input type="checkbox" id="f-agree">
-          <span><b>[필수] 개인정보 수집·이용 동의</b><br>상담 및 개통 진행을 위해 이름, 연락처, 생년월일·성별, 주소를 수집하며 상담 완료 후 1년간 보관 후 파기합니다.</span>
+          <span><b>[필수] 개인정보 수집·이용 동의</b><br>상담 및 개통 진행을 위해 이름, 연락처, 생년월일·성별, 배송 주소(택배 선택 시)를 수집하며 상담 완료 후 1년간 보관 후 파기합니다.</span>
         </label>
         <button class="btn-primary" id="submit-btn" onclick="submitRequest()">신청 완료</button>
       </div>
@@ -933,7 +941,9 @@
     if (!/^[1-8]$/.test(gender)) return showToast('주민등록번호 뒤 첫 자리(1~4)를 입력해주세요.', true);
     const addr = document.getElementById('f-addr').value.trim();
     const addr2 = document.getElementById('f-addr2').value.trim();
-    if (!addr) return showToast('주소를 입력해주세요.', true);
+    const delivery = selectedDelivery;
+    if (!delivery) return showToast('받는 방법(택배/퀵)을 선택해주세요.', true);
+    if (delivery === '택배' && !addr) return showToast('배송 주소를 입력해주세요.', true);
     if (!document.getElementById('f-agree').checked) return showToast('개인정보 수집·이용에 동의해주세요.', true);
 
     const c = calcMonthly();
@@ -952,7 +962,8 @@
       phone,
       birth_date: birth,
       gender_digit: gender,
-      address: [addr, addr2].filter(Boolean).join(' ').slice(0, 300),
+      delivery_method: delivery,
+      address: delivery === '택배' ? [addr, addr2].filter(Boolean).join(' ').slice(0, 300) : '',
       contact_time: document.getElementById('f-time').value,
       memo: document.getElementById('f-memo').value.trim() + (c.v.in_stock ? '' : (document.getElementById('f-memo').value.trim() ? '\n' : '') + '[예약 신청]'),
       agree_privacy: true
@@ -962,8 +973,19 @@
 
     document.getElementById('done-text').innerHTML = (t => `${esc(name)}님, ${t.startsWith("언제든") ? "" : esc(t.split(" ")[0]) + "에 "}상담원이<br>${esc(phone)}로 연락드릴게요.`)(document.getElementById("f-time").value);
     ['f-name', 'f-phone', 'f-birth', 'f-gender', 'f-addr', 'f-addr2', 'f-memo'].forEach(id => document.getElementById(id).value = '');
+    pickDelivery('');
     document.getElementById('f-agree').checked = false;
     document.getElementById('sheet').classList.add('finished');
+  }
+
+  // 받는 방법: 택배면 배송 주소 칸을 보여주고, 퀵이면 숨김 (퀵 주소는 상담 때 확인)
+  let selectedDelivery = '';
+  function pickDelivery(v) {
+    selectedDelivery = v;
+    document.querySelectorAll('#f-delivery .chip').forEach(b => b.classList.toggle('active', b.dataset.v === v));
+    document.getElementById('f-addr-field').style.display = v === '택배' ? 'block' : 'none';
+    document.getElementById('f-delivery-hint').textContent =
+      v === '퀵' ? '퀵 받으실 장소와 시간은 상담 때 확인해드려요.' : '';
   }
 
   // 생년월일 6자리(YYMMDD)가 실제 있는 날짜인지
