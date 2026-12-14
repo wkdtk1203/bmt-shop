@@ -1,0 +1,2884 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BMT 재고관리</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+
+<style>
+  :root {
+    --ink: #0f172a;
+    --ink-soft: #64748b;
+    --line: #e5e9f0;
+    --bg: #f4f6fb;
+    --panel: #ffffff;
+    --accent: #4f46e5;
+    --accent-soft: #eef0ff;
+    --danger: #dc2626;
+    --ok: #16a34a;
+    --radius: 12px;
+    --shadow-sm: 0 1px 2px rgba(15,23,42,0.04), 0 1px 3px rgba(15,23,42,0.06);
+    --shadow-md: 0 8px 24px rgba(15,23,42,0.10);
+    --shadow-lg: 0 16px 40px rgba(15,23,42,0.16);
+    font-family: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Segoe UI", "Malgun Gothic", sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    color: var(--ink); min-height: 100vh; -webkit-font-smoothing: antialiased; letter-spacing: -0.01em;
+    background: radial-gradient(900px 360px at 50% -120px, #e3e7ff 0%, rgba(227,231,255,0) 70%) no-repeat, var(--bg);
+    background-attachment: fixed;
+  }
+  input:focus, select:focus, textarea:focus { outline: none; border-color: var(--accent) !important; box-shadow: 0 0 0 3px rgba(79,70,229,0.15); background: #fff !important; }
+  button { font-family: inherit; transition: background 0.15s, opacity 0.15s, border-color 0.15s, box-shadow 0.15s; }
+
+  /* ---------- Login ---------- */
+  #login-screen {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    background: radial-gradient(800px 500px at 20% 0%, #6366f1 0%, rgba(99,102,241,0) 60%), linear-gradient(145deg, #1e1b4b, #312e81 55%, #4338ca);
+  }
+  .login-card {
+    width: 100%;
+    max-width: 360px;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    padding: 38px 34px;
+    box-shadow: 0 24px 60px rgba(15, 12, 60, 0.45);
+  }
+  .brand {
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    color: var(--accent);
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+  .login-card h1 { font-size: 21px; font-weight: 700; margin-bottom: 26px; }
+  .field { margin-bottom: 14px; }
+  .field label { display: block; font-size: 12.5px; font-weight: 600; color: var(--ink-soft); margin-bottom: 6px; }
+  .field input {
+    width: 100%; padding: 12px 13px; border: 1px solid var(--line); border-radius: 10px;
+    font-size: 14px; background: #f8fafc;
+  }
+  .field input:focus { outline: none; border-color: var(--accent); background: #fff; }
+  .btn-primary {
+    width: 100%; padding: 12px; background: var(--accent); color: #fff; border: none;
+    border-radius: 10px; font-size: 14.5px; font-weight: 700; cursor: pointer; margin-top: 8px;
+    box-shadow: 0 6px 16px rgba(79,70,229,0.35);
+  }
+  .btn-primary:hover { opacity: 0.92; transform: translateY(-1px); }
+  .login-foot { text-align: center; font-size: 12.5px; color: var(--ink-soft); margin-top: 16px; }
+
+  /* ---------- App shell ---------- */
+  #app-screen { display: none; min-height: 100vh; }
+  .topbar {
+    height: 56px; background: var(--panel); border-bottom: 1px solid var(--line);
+    display: flex; align-items: center; justify-content: space-between; padding: 0 20px;
+  }
+  .topbar .brand { margin: 0; }
+  .topbar-left { display: flex; align-items: center; gap: 14px; }
+  #hamburger-btn {
+    width: 34px; height: 34px; background: none; border: none; cursor: pointer;
+    display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 5px; padding: 0;
+  }
+  #hamburger-btn span { display: block; width: 20px; height: 2px; background: var(--ink); border-radius: 2px; }
+  .topbar-right { display: flex; align-items: center; gap: 14px; font-size: 13px; color: var(--ink-soft); }
+  .topbar-right button {
+    background: #fff; border: 1px solid var(--line); border-radius: 8px;
+    padding: 7px 13px; font-size: 12.5px; font-weight: 600; cursor: pointer; color: var(--ink-soft);
+  }
+  .topbar-right button:hover { background: var(--bg); color: var(--ink);
+  }
+
+  #sidebar-backdrop {
+    display: none; position: fixed; inset: 0; background: rgba(15,23,42,0.45); backdrop-filter: blur(2px); z-index: 800;
+  }
+  #sidebar-backdrop.show { display: block; }
+
+  #sidebar {
+    position: fixed; top: 0; left: 0; bottom: 0; width: 240px;
+    background: var(--panel); border-right: 1px solid var(--line); z-index: 900;
+    transform: translateX(-100%); transition: transform 0.22s ease;
+    box-shadow: var(--shadow-lg);
+    display: flex; flex-direction: column;
+  }
+  #sidebar.show { transform: translateX(0); }
+  .sidebar-head {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 18px 18px 16px; border-bottom: 1px solid var(--line);
+  }
+  #sidebar-close { background: none; border: none; font-size: 22px; color: var(--ink-soft); cursor: pointer; line-height: 1; }
+  .side-tab {
+    padding: 12px 16px; margin: 3px 10px; font-size: 14px; font-weight: 600; color: var(--ink-soft); cursor: pointer;
+    border-left: none; border-radius: 10px;
+  }
+  .side-tab:hover { background: var(--bg); }
+  .side-tab.active { color: var(--accent); background: var(--accent-soft); }
+  .side-count { display: none; margin-left: 6px; min-width: 20px; padding: 1px 7px; border-radius: 999px; background: var(--danger); color: #fff; font-size: 11px; font-weight: 700; text-align: center; }
+  .side-count.show { display: inline-block; }
+
+  /* ---------- 샵 노출 스위치 ---------- */
+  .shop-toggle {
+    display: inline-flex; align-items: center; gap: 7px; padding: 4px 10px 4px 4px; border-radius: 999px;
+    border: 1px solid var(--line); background: #f1f5f9; color: var(--ink-soft); font-size: 12px; font-weight: 700; cursor: pointer;
+  }
+  .shop-toggle .knob { width: 18px; height: 18px; border-radius: 50%; background: #cbd5e1; transition: background 0.15s; }
+  .shop-toggle.on { background: #dcfce7; border-color: #bbf7d0; color: #15803d; }
+  .shop-toggle.on .knob { background: var(--ok); }
+  #tab-stock .table-scroll table:has(#stock-body) { min-width: 1520px; }
+  #stock-body td { white-space: nowrap; }
+
+  /* ---------- 온라인 신청 ---------- */
+  .req-filter {
+    padding: 8px 15px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel);
+    color: var(--ink-soft); font-size: 12.5px; font-weight: 600; cursor: pointer;
+  }
+  .req-filter.active { background: var(--accent); border-color: var(--accent); color: #fff; box-shadow: 0 4px 10px rgba(79,70,229,0.3); }
+  .req-status { padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; font-size: 12.5px; font-weight: 600; background: #fff; font-family: inherit; }
+  .req-status.s-new { color: #b91c1c; border-color: #fecaca; background: #fef2f2; }
+  .req-status.s-ing { color: #b45309; border-color: #fde68a; background: #fffbeb; }
+  .req-status.s-done { color: #15803d; border-color: #bbf7d0; background: #f0fdf4; }
+  .req-status.s-cancel { color: var(--ink-soft); }
+  .req-sub { font-size: 12px; color: var(--ink-soft); margin-top: 3px; line-height: 1.45; }
+  .req-birth { font-size: 12px; color: var(--ink-soft); font-weight: 500; margin-left: 4px; letter-spacing: 0.02em; }
+  .req-addr { max-width: 260px; white-space: normal; }
+  .req-deliv { display: inline-block; font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 999px; background: #e0e7ff; color: #3730a3; }
+  .req-deliv.quick { background: #fef3c7; color: #b45309; }
+  .req-memo { max-width: 220px; white-space: pre-wrap; font-size: 12.5px; }
+  tr.req-new td { background: #fffafa; }
+  #tab-requests .table-scroll table { min-width: 1100px; }
+  #tab-requests td { white-space: nowrap; vertical-align: top; }
+  #tab-requests td.req-memo, #tab-requests td.req-plan { white-space: normal; }
+  #tab-requests td.req-plan { min-width: 200px; }
+
+  main { padding: 24px 20px 60px; max-width: 1080px; margin: 0 auto; }
+  .table-scroll { overflow-x: auto; border-radius: var(--radius); }
+  .table-scroll table { min-width: 920px; }
+  .panel-title { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; flex-wrap: wrap; gap: 10px; }
+  .panel-title h2 { font-size: 19px; font-weight: 800; letter-spacing: -0.02em; }
+  .panel-title span { font-size: 12.5px; color: var(--ink-soft); }
+
+  table { width: 100%; border-collapse: collapse; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+  th, td { text-align: left; padding: 12px 14px; font-size: 13.5px; }
+  th { background: #f8fafc; color: var(--ink-soft); font-weight: 600; font-size: 12px; border-bottom: 1px solid var(--line); }
+  tbody tr:hover td { background: #fafbff; }
+  tr:not(:last-child) td { border-bottom: 1px solid var(--line); }
+  .swatch { display: inline-flex; align-items: center; gap: 6px; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; border: 1px solid rgba(0,0,0,0.1); }
+  .qty-low { color: var(--danger); font-weight: 700; }
+  .empty { text-align: center; padding: 40px 20px; color: var(--ink-soft); font-size: 13.5px; }
+
+  .badge { font-size: 11.5px; font-weight: 700; padding: 3px 9px; border-radius: 999px; }
+  .badge-wait { background: #fef3c7; color: #b45309; }
+  .badge-ok { background: #dcfce7; color: #15803d; }
+  .badge-no { background: #fee2e2; color: #b91c1c; }
+
+  .btn-sm {
+    padding: 6px 12px; border-radius: 8px; font-size: 12px; font-weight: 700; cursor: pointer; border: none; margin-right: 4px;
+  }
+  .btn-approve { background: var(--accent-soft); color: var(--accent); }
+  .btn-reject { background: #fee2e2; color: #b91c1c; }
+  .btn-excel {
+    padding: 8px 14px; background: var(--panel); border: 1px solid var(--line); border-radius: 9px; box-shadow: var(--shadow-sm);
+    font-size: 12.5px; font-weight: 700; color: var(--accent); cursor: pointer;
+  }
+  .btn-excel:hover { background: var(--accent-soft); }
+
+  .date-filter { display: flex; align-items: center; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+  .filter-btn {
+    padding: 8px 15px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel);
+    color: var(--ink-soft); font-size: 12.5px; font-weight: 600; cursor: pointer;
+  }
+  .filter-btn.active { background: var(--accent); border-color: var(--accent); color: #fff; box-shadow: 0 4px 10px rgba(79,70,229,0.3); }
+  .period-btn {
+    padding: 8px 15px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel);
+    color: var(--ink-soft); font-size: 12.5px; font-weight: 600; cursor: pointer;
+  }
+  .period-btn.active { background: var(--accent); border-color: var(--accent); color: #fff; box-shadow: 0 4px 10px rgba(79,70,229,0.3); }
+  .period-nav { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-left: 6px; }
+  .period-nav .period-btn { padding: 7px 12px; }
+  #act-label { font-size: 13px; font-weight: 700; min-width: 140px; color: var(--ink); }
+  #act-label:hover { background: var(--accent-soft); }
+  #act-period { position: relative; }
+  #act-calendar {
+    display: none; position: absolute; top: calc(100% + 6px); left: 0; width: 280px; max-width: 100%;
+    background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
+    box-shadow: var(--shadow-lg); padding: 14px; z-index: 500;
+  }
+  #act-calendar.show { display: block; }
+  .cal-grid .cal-day.inrange { background: var(--accent-soft); }
+  @media (max-width: 420px) {
+    #user-label { display: none; }
+    .period-nav { margin-left: 0; }
+  }
+  #act-count { font-size: 12.5px; color: var(--ink-soft); }
+  .res-pill {
+    display: inline-block; background: #fef3c7; color: #b45309; font-size: 10.5px; font-weight: 700;
+    padding: 2px 7px; border-radius: 999px; margin-left: 6px; vertical-align: middle;
+  }
+  .stl-cards { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
+  .stl-card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; min-width: 150px; flex: 1; }
+  .stl-card .k { font-size: 12px; color: var(--ink-soft); }
+  .stl-card .v { font-size: 16px; font-weight: 700; margin-top: 3px; }
+  .stl-dealer { cursor: pointer; font-weight: 700; }
+  .stl-dealer:hover { text-decoration: underline; }
+  .stl-actions {
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px;
+    background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px;
+  }
+  .stl-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; }
+  .stl-tile {
+    display: flex; flex-direction: column; gap: 6px; text-align: left; cursor: pointer;
+    background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 18px 16px;
+    font-size: 15px; font-weight: 700; color: var(--ink);
+  }
+  .stl-tile span { font-size: 11.5px; font-weight: 600; color: var(--ink-soft); }
+  .stl-tile { box-shadow: var(--shadow-sm); transition: transform 0.15s, box-shadow 0.15s, background 0.15s; }
+  .stl-tile:hover { background: var(--accent-soft); transform: translateY(-2px); box-shadow: var(--shadow-md); }
+  .stl-tile.all { background: linear-gradient(135deg, #4f46e5, #6366f1); border-color: var(--accent); color: #fff; }
+  .stl-tile.all span { color: rgba(255,255,255,0.8); }
+  .stl-tile.all:hover { opacity: 0.92; }
+  .stl-tile.rb { background: var(--accent-soft); border-style: dashed; }
+  .stl-tile.rb:hover { background: #e0e4ff; }
+  .reg-hint { font-size: 12.5px; color: var(--ink-soft); line-height: 1.5; margin-bottom: 12px; }
+  .reg-current { font-size: 12.5px; color: var(--ink-soft); background: var(--bg); border-radius: 8px; padding: 8px 12px; margin-bottom: 10px; }
+  .chip-list { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+  .chip {
+    display: inline-flex; align-items: center; gap: 6px; background: var(--accent-soft); color: var(--ink);
+    font-size: 12.5px; font-weight: 600; padding: 5px 6px 5px 11px; border-radius: 999px;
+  }
+  .chip button { background: none; border: none; color: var(--ink-soft); font-size: 15px; line-height: 1; cursor: pointer; padding: 0 4px; }
+  .reg-summary { font-size: 13px; font-weight: 700; color: var(--accent); margin-bottom: 10px; min-height: 4px; }
+  .date-filter input[type=date] { display: none; }
+
+  .calendar-wrap { position: relative; }
+  #calendar-popup {
+    display: none;
+    position: absolute;
+    top: calc(100% + 8px);
+    left: 0;
+    width: 260px;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    box-shadow: var(--shadow-lg);
+    padding: 14px;
+    z-index: 500;
+  }
+  #calendar-popup.show { display: block; }
+  .cal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+  .cal-head button { background: none; border: none; font-size: 15px; color: var(--ink-soft); cursor: pointer; padding: 4px 8px; }
+  .cal-head span { font-size: 13.5px; font-weight: 700; }
+  .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; text-align: center; }
+  .cal-grid .cal-dow { font-size: 11px; color: var(--ink-soft); font-weight: 700; padding: 4px 0; }
+  .cal-grid .cal-day {
+    font-size: 12.5px; padding: 7px 0; border-radius: 6px; cursor: pointer; color: var(--ink);
+  }
+  .cal-grid .cal-day:hover { background: var(--accent-soft); }
+  .cal-grid .cal-day.empty { cursor: default; }
+  .cal-grid .cal-day.empty:hover { background: none; }
+  .cal-grid .cal-day.today { border: 1px solid var(--accent); }
+  .cal-grid .cal-day.selected { background: var(--accent); color: #fff; font-weight: 700; }
+
+  .qty-edit { display: flex; align-items: center; gap: 6px; }
+  .qty-edit input {
+    width: 60px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; font-size: 13px; background: var(--bg);
+  }
+  .qty-edit button { padding: 6px 10px; background: var(--accent); color: #fff; border: none; border-radius: 6px; font-size: 12px; font-weight: 700; cursor: pointer; }
+  .sub-edit { display: flex; align-items: center; gap: 6px; }
+  .sub-edit label { display: flex; align-items: center; gap: 4px; font-size: 11px; color: var(--ink-soft); font-weight: 600; }
+  .sub-edit input { width: 84px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; font-size: 13px; text-align: right; background: #fff; }
+  .sub-edit input::placeholder { font-size: 11px; text-align: center; }
+  .sub-edit label.base { margin-left: 6px; padding-left: 10px; border-left: 1px solid var(--line); }
+  .sub-edit button { padding: 6px 10px; background: var(--accent); color: #fff; border: none; border-radius: 6px; font-size: 12px; font-weight: 700; cursor: pointer; }
+
+  .invoice-edit { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .invoice-edit select {
+    padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; font-size: 12.5px; background: var(--bg);
+  }
+  .invoice-edit input {
+    width: 120px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; font-size: 12.5px; background: var(--bg);
+  }
+  .invoice-edit button { padding: 6px 10px; background: var(--accent); color: #fff; border: none; border-radius: 6px; font-size: 12px; font-weight: 700; cursor: pointer; }
+  .invoice-saved { font-size: 12.5px; color: var(--ink-soft); }
+
+  .serial-input {
+    width: 140px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; font-size: 12.5px; background: var(--bg);
+  }
+
+  textarea.serial-input { width: 170px; font-family: inherit; resize: vertical; display: block; }
+  .add-form { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow-sm); padding: 20px; margin-bottom: 18px; display: none; }
+  .add-form.show { display: block; }
+  .add-form .row { display: flex; gap: 10px; margin-bottom: 10px; flex-wrap: wrap; }
+  .add-form input, .add-form select {
+    padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; font-size: 13.5px; background: #f8fafc; flex: 1; min-width: 120px;
+  }
+  .btn-toggle-add {
+    padding: 9px 16px; background: var(--accent); color: #fff; border: none; border-radius: 10px; font-size: 13px; font-weight: 700; cursor: pointer; box-shadow: 0 4px 10px rgba(79,70,229,0.28);
+  }
+
+  #act-lookup-result {
+    font-size: 12.5px; margin: -4px 0 12px; padding: 0 2px;
+  }
+  #act-lookup-result.ok { color: var(--ok); }
+  #act-lookup-result.warn { color: var(--danger); }
+
+  #toast {
+    position: fixed; left: 50%; bottom: 32px; transform: translateX(-50%) translateY(20px);
+    background: #0f172a; color: #f8fafc; padding: 13px 22px; border-radius: 12px; font-size: 13.5px; font-weight: 600;
+    box-shadow: var(--shadow-lg); opacity: 0; pointer-events: none; transition: opacity 0.22s, transform 0.22s; z-index: 999;
+  }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  #toast.warn { background: var(--danger); }
+
+  /* ---------- 알림 ---------- */
+  .notif-wrap { position: relative; }
+  #notif-btn { position: relative; font-size: 15px; line-height: 1; padding: 6px 10px; }
+  .notif-badge {
+    position: absolute; top: -7px; right: -7px; min-width: 18px; height: 18px; padding: 0 5px;
+    background: #ef4444; color: #fff; border-radius: 999px; font-size: 11px; font-weight: 700;
+    display: flex; align-items: center; justify-content: center; border: 2px solid var(--panel);
+  }
+  #notif-btn.ring { animation: ring 0.6s ease 2; }
+  @keyframes ring { 0%,100% { transform: rotate(0); } 20% { transform: rotate(-16deg); } 60% { transform: rotate(14deg); } }
+  #notif-panel {
+    display: none; position: absolute; right: -6px; top: 44px; width: min(340px, 92vw); z-index: 950;
+    background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
+    box-shadow: var(--shadow-lg); overflow: hidden; color: var(--ink);
+  }
+  #notif-panel.show { display: block; }
+  @media (max-width: 600px) {
+    #notif-panel { position: fixed; left: 8px; right: 8px; top: 62px; width: auto; }
+  }
+  .notif-head { display: flex; align-items: center; justify-content: space-between; padding: 12px 14px; border-bottom: 1px solid var(--line); }
+  .notif-head strong { font-size: 13.5px; }
+  .notif-head button { padding: 4px 9px !important; font-size: 11.5px !important; }
+  #notif-list { max-height: 360px; overflow-y: auto; }
+  .notif-item { padding: 12px 14px; border-bottom: 1px solid var(--line); cursor: pointer; }
+  .notif-item:last-child { border-bottom: none; }
+  .notif-item:hover { background: var(--bg); }
+  .notif-item .n-top { display: flex; justify-content: space-between; font-size: 12px; color: var(--ink-soft); margin-bottom: 3px; }
+  .notif-item .n-title { font-size: 13.5px; font-weight: 700; }
+  .notif-empty { padding: 28px 14px; text-align: center; font-size: 13px; color: var(--ink-soft); }
+  .notif-foot { padding: 9px 14px; border-top: 1px solid var(--line); text-align: center; }
+  .notif-foot button { font-size: 11.5px !important; padding: 5px 10px !important; }
+  tr.row-unread td { background: #f3f4ff; }
+  .new-pill {
+    display: inline-block; background: #ef4444; color: #fff; font-size: 10px; font-weight: 700;
+    padding: 2px 6px; border-radius: 999px; margin-left: 6px; cursor: pointer; vertical-align: middle;
+  }
+</style>
+</head>
+<body>
+
+<!-- ============ 로그인 화면 ============ -->
+<div id="login-screen">
+  <div class="login-card">
+    <div class="brand">BMT 재고관리</div>
+    <h1>관리자 로그인</h1>
+    <div class="field">
+      <label>이메일</label>
+      <input type="text" id="login-id" placeholder="관리자 이메일">
+    </div>
+    <div class="field">
+      <label>비밀번호</label>
+      <input type="password" id="login-pw" placeholder="비밀번호 입력">
+    </div>
+    <button class="btn-primary" onclick="doLogin()">로그인</button>
+    <div class="login-foot">관리자 전용 페이지입니다.</div>
+  </div>
+</div>
+
+<!-- ============ 앱 화면 ============ -->
+<div id="app-screen">
+  <div class="topbar">
+    <div class="topbar-left">
+      <button id="hamburger-btn" onclick="toggleSidebar()" aria-label="메뉴 열기">
+        <span></span><span></span><span></span>
+      </button>
+      <div class="brand">BMT 재고관리</div>
+    </div>
+    <div class="topbar-right">
+      <div class="notif-wrap">
+        <button id="notif-btn" onclick="toggleNotifPanel(event)" aria-label="새 주문 알림">🔔<span id="notif-badge" class="notif-badge" style="display:none;">0</span></button>
+        <div id="notif-panel" onclick="event.stopPropagation()">
+          <div class="notif-head">
+            <strong>새 주문</strong>
+            <button onclick="markAllRead()">모두 읽음</button>
+          </div>
+          <div id="notif-list"></div>
+          <div class="notif-foot" id="notif-foot" style="display:none;">
+            <button onclick="enableDesktopNotif()">🖥 바탕화면 알림 켜기</button>
+          </div>
+        </div>
+      </div>
+      <span id="user-label">관리자님</span>
+      <button onclick="doLogout()">로그아웃</button>
+    </div>
+  </div>
+
+  <div id="sidebar-backdrop" onclick="closeSidebar()"></div>
+  <div id="sidebar">
+    <div class="sidebar-head">
+      <div class="brand">BMT 재고관리</div>
+      <button id="sidebar-close" onclick="closeSidebar()">&times;</button>
+    </div>
+    <div class="side-tab" data-tab="requests" onclick="switchTab('requests')">온라인 신청<span class="side-count" id="req-count"></span></div>
+    <div class="side-tab" data-tab="orders" onclick="switchTab('orders')">주문 승인</div>
+    <div class="side-tab active" data-tab="activation" onclick="switchTab('activation')">개통</div>
+    <div class="side-tab" data-tab="settlement" onclick="switchTab('settlement')">정산 관리</div>
+    <div class="side-tab" data-tab="stock" onclick="switchTab('stock')">재고 관리</div>
+    <div class="side-tab" data-tab="accounts" onclick="switchTab('accounts')">거래처 관리</div>
+  </div>
+
+  <main>
+    <!-- 온라인 신청 (판매페이지 상담 신청) -->
+    <section id="tab-requests" style="display:none;">
+      <div class="panel-title">
+        <h2>온라인 상담 신청</h2>
+        <span>판매페이지에서 들어온 신청</span>
+      </div>
+      <div class="date-filter" id="req-filters">
+        <button class="req-filter active" data-status="신규" onclick="setReqFilter('신규')">신규</button>
+        <button class="req-filter" data-status="상담중" onclick="setReqFilter('상담중')">상담중</button>
+        <button class="req-filter" data-status="완료" onclick="setReqFilter('완료')">완료</button>
+        <button class="req-filter" data-status="취소" onclick="setReqFilter('취소')">취소</button>
+        <button class="req-filter" data-status="전체" onclick="setReqFilter('전체')">전체</button>
+      </div>
+      <div class="table-scroll">
+      <table>
+        <thead>
+          <tr><th>신청일시</th><th>고객 (생년월일 · 배송방법)</th><th>모델 / 색상</th><th>가입 / 요금제</th><th>예상 월</th><th>요청사항</th><th>상태</th><th></th></tr>
+        </thead>
+        <tbody id="requests-body"></tbody>
+      </table>
+      </div>
+    </section>
+
+    <!-- 주문 승인 -->
+    <section id="tab-orders" style="display:none;">
+      <div class="panel-title">
+        <h2>전체 주문 승인</h2>
+        <button class="btn-excel" onclick="exportOrders()">엑셀 다운로드</button>
+      </div>
+      <div class="date-filter">
+        <button class="filter-btn active" data-filter="today" onclick="setDateFilter('today')">오늘</button>
+        <button class="filter-btn" data-filter="month" onclick="setDateFilter('month')">당월</button>
+        <button class="filter-btn" data-filter="lastmonth" onclick="setDateFilter('lastmonth')">전월</button>
+        <div class="calendar-wrap">
+          <button class="filter-btn" id="calendar-toggle" onclick="toggleCalendar()">📅 날짜 선택</button>
+          <div id="calendar-popup"></div>
+        </div>
+      </div>
+      <div class="table-scroll">
+      <table>
+        <thead>
+          <tr><th>주문일</th><th>거래처</th><th>고객명</th><th>전화번호</th><th>모델</th><th>색상</th><th>수량</th><th>택배사/송장번호</th><th>단말기 일련번호</th><th>유심</th><th>상태</th><th>처리</th></tr>
+        </thead>
+        <tbody id="orders-body"></tbody>
+      </table>
+      </div>
+    </section>
+
+    <!-- 개통 -->
+    <section id="tab-activation">
+      <div class="panel-title">
+        <h2>개통 관리</h2>
+        <button class="btn-toggle-add" onclick="toggleActivationForm()">+ 개통 등록</button>
+      </div>
+      <div class="add-form" id="activation-form">
+        <div class="row">
+          <input type="text" id="act-serial" placeholder="배정된 단말기 일련번호 입력" onkeydown="if(event.key==='Enter'){event.preventDefault(); lookupSerial();}">
+          <button class="btn-toggle-add" onclick="lookupSerial()">고객정보 불러오기</button>
+        </div>
+        <div id="act-lookup-result"></div>
+        <div class="row">
+          <input type="text" id="act-dealer" list="dealer-list" placeholder="거래처(대리점)" autocomplete="off" oninput="autoFillRebate()">
+          <datalist id="dealer-list"></datalist>
+          <input type="text" id="act-customer" placeholder="고객명">
+          <input type="tel" id="act-phone" placeholder="전화번호" oninput="autoFormatPhone(this)" maxlength="13">
+          <select id="act-type" onchange="autoFillRebate()">
+            <option value="기변" selected>기변</option>
+            <option value="신규">신규</option>
+            <option value="MNP">MNP</option>
+          </select>
+        </div>
+        <div class="row">
+          <input type="text" id="act-model" list="model-list" placeholder="개통 모델 (예: 갤럭시 S26 (256GB))" autocomplete="off" oninput="onActModelInput()">
+          <datalist id="model-list"></datalist>
+          <input type="text" id="act-plan" placeholder="요금제 (예: 5G 프리미엄)">
+        </div>
+        <div class="row">
+          <input type="number" id="act-public-subsidy" placeholder="공시지원금(원)" oninput="publicTouched = true">
+          <input type="number" id="act-extra-subsidy" placeholder="추가지원금(원)" oninput="updateClawHint()">
+        </div>
+        <div class="row">
+          <input type="number" id="act-rebate" placeholder="리베이트 R/B(원) · 거래처" oninput="rebateTouched = true; updateClawHint()">
+        </div>
+        <div id="act-claw-hint" class="reg-summary" style="color:var(--danger); margin:-2px 0 6px;"></div>
+        <div id="act-rebate-hint" class="reg-hint" style="margin:-4px 0 10px;"></div>
+        <div class="row">
+          <input type="text" id="act-memo" placeholder="메모 (선택)">
+        </div>
+        <button class="btn-toggle-add" onclick="addActivation()">등록</button>
+      </div>
+      <div class="date-filter" id="act-period">
+        <button class="period-btn" data-mode="day" onclick="setActMode('day')">일별</button>
+        <button class="period-btn" data-mode="week" onclick="setActMode('week')">주별</button>
+        <button class="period-btn active" data-mode="month" onclick="setActMode('month')">월별</button>
+        <button class="period-btn" data-mode="all" onclick="setActMode('all')">전체</button>
+        <div class="period-nav" id="act-nav">
+          <button class="period-btn" onclick="shiftAct(-1)" aria-label="이전">‹</button>
+          <button type="button" id="act-label" class="period-btn" onclick="toggleActCalendar(event)" title="날짜 선택"></button>
+          <button class="period-btn" onclick="shiftAct(1)" aria-label="다음">›</button>
+          <button class="period-btn" onclick="resetActAnchor()">오늘</button>
+        </div>
+        <span id="act-count"></span>
+        <button class="btn-excel" style="margin-left:auto;" onclick="exportActivations()">엑셀 다운로드</button>
+        <div id="act-calendar" onclick="event.stopPropagation()"></div>
+      </div>
+      <div class="table-scroll">
+      <table>
+        <thead>
+          <tr><th>개통일</th><th>거래처</th><th>고객명</th><th>전화번호</th><th>가입유형</th><th>모델</th><th>요금제</th><th>공시 / 추가지원금</th><th>R/B 받는 / 주는</th><th>수익</th><th>거래처 청구</th><th>메모</th><th>삭제</th></tr>
+        </thead>
+        <tbody id="activation-body"></tbody>
+      </table>
+      </div>
+    </section>
+
+    <!-- 정산 관리 -->
+    <section id="tab-settlement" style="display:none;">
+      <!-- 목록: 거래처를 눌러야 정산이 보임 -->
+      <div id="stl-home">
+        <div class="panel-title"><h2>정산 관리</h2></div>
+        <div class="reg-hint">정산을 볼 거래처를 선택하세요. <b>전체 정산</b>을 누르면 모든 거래처를 한 번에 볼 수 있어요.</div>
+        <div id="stl-tiles" class="stl-tiles"></div>
+      </div>
+
+      <!-- 정산 화면 (전체 / 거래처별) -->
+      <div id="stl-view" style="display:none;">
+        <div class="panel-title">
+          <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+            <button class="period-btn" onclick="closeStlView()">← 목록</button>
+            <h2 id="stl-title"></h2>
+          </div>
+          <button class="btn-excel" onclick="exportSettlement()">엑셀 다운로드</button>
+        </div>
+        <div class="date-filter">
+          <div class="period-nav" style="margin-left:0;">
+            <button class="period-btn" onclick="shiftStlMonth(-1)" aria-label="이전 달">‹</button>
+            <span id="stl-label" style="font-weight:700; font-size:13.5px; min-width:110px; text-align:center;"></span>
+            <button class="period-btn" onclick="shiftStlMonth(1)" aria-label="다음 달">›</button>
+            <button class="period-btn" onclick="resetStlMonth()">이번 달</button>
+          </div>
+        </div>
+        <div id="stl-cards" class="stl-cards"></div>
+        <div id="stl-actions" class="stl-actions" style="display:none;"></div>
+        <div id="stl-hint" class="reg-hint"></div>
+        <div class="table-scroll">
+        <table>
+          <thead id="stl-head"></thead>
+          <tbody id="stl-body"></tbody>
+        </table>
+        </div>
+      </div>
+
+      <!-- R/B 기준 관리 (개통 등록 때 자동으로 들어갈 기준) -->
+      <div id="stl-rb" style="display:none;">
+        <div class="panel-title">
+          <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+            <button class="period-btn" onclick="closeStlView()">← 목록</button>
+            <h2>R/B 기준 관리</h2>
+          </div>
+        </div>
+        <div class="reg-hint" style="margin-bottom:14px;">
+          여기서 세팅한 리베이트(R/B)가 <b>개통 등록할 때 자동으로 들어가요</b>. 아래 두 가지를 관리해요.
+          <b>📥 우리가 받는 R/B</b>(통신사 → 우리, 수익 계산용)와 <b>📤 거래처에 주는 R/B</b>(정산액 계산용).
+        </div>
+      <div class="add-form show" id="rebate-panel">
+        <h3 style="font-size:14px; margin-bottom:8px;">📥 우리가 받는 R/B (통신사 → 우리) · 수익 계산용</h3>
+        <div class="reg-hint">
+          통신사에서 우리가 받는 R/B예요. <b>거래처와 상관없이 모델 + 개통유형 기준</b>으로 세팅하면 개통 등록 때 자동으로 들어가고,
+          <b>수익 = 받는 R/B − 거래처에 주는 R/B</b>로 계산돼요. 모델에 용량을 빼고 적으면 모든 용량에 적용돼요.
+        </div>
+        <div class="row">
+          <input type="text" id="cr-model" list="model-list" placeholder="모델 (예: 갤럭시 S26 울트라)" autocomplete="off" oninput="fillCarrierForm()">
+        </div>
+        <div class="row">
+          <input type="number" id="cr-new" placeholder="신규 받는 R/B(원)">
+          <input type="number" id="cr-mnp" placeholder="MNP 받는 R/B(원)">
+          <input type="number" id="cr-chg" placeholder="기변 받는 R/B(원)">
+          <button class="btn-toggle-add" onclick="saveCarrierForm()">기준 저장</button>
+        </div>
+        <div class="table-scroll" style="margin-bottom:26px;">
+        <table>
+          <thead><tr><th>모델</th><th>개통유형</th><th>받는 R/B(원)</th><th>삭제</th></tr></thead>
+          <tbody id="carrier-rebate-body"></tbody>
+        </table>
+        </div>
+
+        <h3 style="font-size:14px; margin-bottom:8px;">📤 거래처에 주는 R/B</h3>
+        <div class="reg-hint">
+          개통 등록 때 자동으로 채워질 R/B를 <b>미리 세팅</b>해두세요. <b>거래처를 비우면 모든 거래처에 적용되는 "기본 R/B"</b>로 저장되고,
+          거래처를 정해서 저장하면 그 거래처는 전용 금액이 우선 적용돼요. 모델에 용량(256GB 등)을 빼고 적으면 용량과 상관없이 적용돼요.
+          아래 표에서 고치거나 지울 수 있고, 개통 등록 때 직접 입력한 금액도 여기에 자동으로 쌓여요.
+        </div>
+        <div class="row">
+          <input type="text" id="rb-dealer" list="dealer-list" placeholder="거래처 (비우면 전체 기본)" autocomplete="off" oninput="fillRebateForm()">
+          <input type="text" id="rb-model" list="model-list" placeholder="모델 (예: 갤럭시 S26 울트라)" autocomplete="off" oninput="fillRebateForm()">
+        </div>
+        <div class="row">
+          <input type="number" id="rb-new" placeholder="신규 R/B(원)">
+          <input type="number" id="rb-mnp" placeholder="MNP R/B(원)">
+          <input type="number" id="rb-chg" placeholder="기변 R/B(원)">
+          <button class="btn-toggle-add" onclick="saveRebateForm()">기준 저장</button>
+        </div>
+        <div class="table-scroll">
+        <table>
+          <thead><tr><th>거래처</th><th>모델</th><th>개통유형</th><th>리베이트(원)</th><th>삭제</th></tr></thead>
+          <tbody id="rebate-body"></tbody>
+        </table>
+        </div>
+      </div>
+      </div>
+    </section>
+
+    <!-- 재고 관리 -->
+    <section id="tab-stock" style="display:none;">
+      <div class="panel-title">
+        <h2>재고 관리</h2>
+        <button class="btn-toggle-add" onclick="toggleAddForm()">+ 등록</button>
+      </div>
+      <div class="add-form" id="add-form">
+        <div class="reg-hint">
+          📦 새 품목이든 이미 있는 품목이든 여기서 입고해요. <b>박스의 모델코드 바코드를 먼저 찍으면 품목이 자동 선택</b>되고,
+          이어서 일련번호를 스캔하면 1대씩 쌓여요. 바코드가 없으면 수량을 직접 넣어도 돼요.
+        </div>
+        <div class="row">
+          <select id="reg-product" onchange="onRegProductChange()"></select>
+        </div>
+        <div id="reg-current" class="reg-current" style="display:none;"></div>
+        <div id="reg-new-fields">
+          <div class="row">
+            <select id="new-brand">
+              <option value="삼성">삼성</option>
+              <option value="애플">애플</option>
+            </select>
+            <input type="text" id="new-name" placeholder="모델명 (예: 갤럭시 S25 (256GB))">
+            <input type="text" id="new-color" placeholder="색상 (예: 블랙)">
+            <input type="text" id="new-code" placeholder="모델코드 (비우면 자동)">
+          </div>
+          <div class="row">
+            <input type="number" id="new-price" placeholder="가격">
+            <input type="number" id="new-subsidy" placeholder="공시지원금">
+          </div>
+        </div>
+        <div class="row">
+          <input type="text" id="reg-serial" class="serial-input" style="flex:2; min-width:200px;" placeholder="바코드 스캔 후 Enter (일련번호)" autocomplete="off"
+                 onkeydown="if(event.key==='Enter'){event.preventDefault(); addScannedSerial();}">
+          <button class="btn-toggle-add" type="button" onclick="addScannedSerial()">추가</button>
+          <input type="number" id="new-qty" min="0" placeholder="수량 직접 입력 (바코드 없을 때)" oninput="updateRegSummary()">
+        </div>
+        <div id="reg-serial-list" class="chip-list"></div>
+        <div id="reg-summary" class="reg-summary"></div>
+        <div class="row" style="gap:8px; margin-bottom:0;">
+          <button class="btn-toggle-add" onclick="registerInbound()">등록</button>
+          <button class="btn-toggle-add" style="background:var(--accent-soft); color:var(--accent);" onclick="resetRegForm()">초기화</button>
+        </div>
+      </div>
+      <div class="table-scroll">
+      <table>
+        <thead>
+          <tr><th>제조사</th><th>품목명</th><th>색상</th><th>모델코드</th><th>가격</th><th>공통지원금 · 추가지원금 (색상 전체 적용)</th><th>수량</th><th>수량 수정</th><th>샵 이미지</th><th>샵 노출</th><th>삭제</th></tr>
+        </thead>
+        <tbody id="stock-body"></tbody>
+      </table>
+      </div>
+
+      <div class="panel-title" style="margin-top:30px;"><h2 style="font-size:15px;">최근 입고 내역</h2><span>최근 50건</span></div>
+      <div class="table-scroll">
+      <table>
+        <thead>
+          <tr><th>등록시각</th><th>품목</th><th>일련번호</th><th>취소</th></tr>
+        </thead>
+        <tbody id="inbound-body"></tbody>
+      </table>
+      </div>
+    </section>
+
+    <!-- 거래처 관리 -->
+    <section id="tab-accounts" style="display:none;">
+      <div class="panel-title"><h2>거래처(직원 계정) 관리</h2></div>
+      <div class="table-scroll">
+      <table>
+        <thead>
+          <tr><th>아이디</th><th>이름</th><th>소속 대리점(거래처)</th><th>가입일</th><th>상태</th><th>처리</th></tr>
+        </thead>
+        <tbody id="accounts-body"></tbody>
+      </table>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div id="toast"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="supabase-config.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+  let currentUser = null;
+  let currentProfile = null;
+  let products = [];
+  let orders = [];
+  let accounts = [];
+  let activations = [];
+
+  async function enterApp(user, profile) {
+    currentUser = user;
+    currentProfile = profile;
+    document.getElementById('login-screen').style.display = 'none';
+    document.getElementById('app-screen').style.display = 'block';
+    document.getElementById('user-label').textContent = profile.name + '님';
+    switchTab('activation');
+    await loadOrders();
+    await loadActivations();
+    await loadStock();
+    await loadAccounts();
+    await loadInboundLog();
+    await loadRebates();
+    await loadCarrierRebates();
+    await loadSettlements();
+    await loadRequests();
+    renderDealerOptions();
+    startOrderWatch();
+  }
+
+  async function restoreSession() {
+    const { data } = await supabaseClient.auth.getSession();
+    if (!data.session) return;
+    const { data: profile, error } = await supabaseClient
+      .from('profiles').select('*').eq('id', data.session.user.id).single();
+    if (error || !profile || profile.role !== 'admin') return;
+    await enterApp(data.session.user, profile);
+  }
+
+  async function doLogin() {
+    const email = document.getElementById('login-id').value.trim();
+    const pw = document.getElementById('login-pw').value;
+    if (!email) { showToast('이메일을 입력해주세요.', true); return; }
+    if (!pw) { showToast('비밀번호를 입력해주세요.', true); return; }
+
+    const { data, error } = await supabaseClient.auth.signInWithPassword({
+      email: email,
+      password: pw
+    });
+    if (error) { showToast('이메일 또는 비밀번호가 올바르지 않습니다.', true); return; }
+
+    const { data: profile, error: profileError } = await supabaseClient
+      .from('profiles').select('*').eq('id', data.user.id).single();
+    if (profileError || !profile || profile.role !== 'admin') {
+      await supabaseClient.auth.signOut();
+      showToast('관리자 계정이 아닙니다.', true);
+      return;
+    }
+
+    await enterApp(data.user, profile);
+  }
+
+  async function doLogout() {
+    stopOrderWatch();
+    await supabaseClient.auth.signOut();
+    currentUser = null;
+    currentProfile = null;
+    knownOrderIds = null;
+    orders = [];
+    document.title = 'BMT 재고관리';
+    document.getElementById('app-screen').style.display = 'none';
+    document.getElementById('login-screen').style.display = 'flex';
+    document.getElementById('login-id').value = '';
+    document.getElementById('login-pw').value = '';
+  }
+
+  let knownOrderIds = null;
+  let ordersLoading = false;
+
+  const ordersSignature = list =>
+    list.map(o => [o.id, o.status, o.serial, o.invoice, o.carrier, o.usimNo, o.adminRead].join('|')).join(',');
+
+  function snapshotOrderInputs() {
+    const saved = { values: {}, focus: null };
+    orders.forEach((o, i) => {
+      ['serial', 'usim', 'carrier', 'invoice'].forEach(f => {
+        const el = document.getElementById(`${f}-${i}`);
+        if (el) saved.values[`${o.id}:${f}`] = el.value;
+        if (el && el === document.activeElement) saved.focus = `${o.id}:${f}`;
+      });
+    });
+    return saved;
+  }
+
+  function restoreOrderInputs(saved) {
+    orders.forEach((o, i) => {
+      ['serial', 'usim', 'carrier', 'invoice'].forEach(f => {
+        const key = `${o.id}:${f}`;
+        const el = document.getElementById(`${f}-${i}`);
+        if (el && key in saved.values) el.value = saved.values[key];
+        if (el && saved.focus === key) { el.focus(); if (el.setSelectionRange && el.type === 'text') el.setSelectionRange(el.value.length, el.value.length); }
+      });
+    });
+  }
+
+  async function loadOrders(opts = {}) {
+    if (opts.silent && ordersLoading) return;
+    ordersLoading = true;
+    try {
+      const { data, error } = await supabaseClient.from('orders').select('*')
+        .order('order_date', { ascending: false }).order('id', { ascending: false });
+      if (error) { if (!opts.silent) showToast('주문 정보를 불러오지 못했습니다.', true); return; }
+      const mapped = data.map(o => ({
+        id: o.id, date: o.order_date, staff: o.staff_group, customer: o.customer_name,
+        phone: o.phone, model: o.model, color: o.color, method: o.method, usim: o.usim,
+        status: o.status, carrier: o.carrier, invoice: o.invoice_no, serial: o.serial_no, usimNo: o.usim_no,
+        joinType: o.join_type, qty: o.qty || 1, reservation: !!o.is_reservation, adminRead: o.admin_read !== false, createdAt: o.created_at
+      }));
+      const newOnes = knownOrderIds ? mapped.filter(o => !knownOrderIds.has(o.id) && !o.adminRead) : [];
+      knownOrderIds = new Set(mapped.map(o => o.id));
+      const changed = !opts.silent || newOnes.length > 0 || ordersSignature(mapped) !== ordersSignature(orders);
+      const saved = opts.silent ? snapshotOrderInputs() : null;
+      orders = mapped;
+      if (changed) {
+        renderOrders();
+        if (saved) restoreOrderInputs(saved);
+      }
+      renderNotifications();
+      if (newOnes.length) alertNewOrders(newOnes);
+    } finally {
+      ordersLoading = false;
+    }
+  }
+
+  /* ---------- 새 주문 알림 ---------- */
+  let orderChannel = null;
+  let orderPollTimer = null;
+
+  function esc(s) {
+    return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  }
+
+  function timeAgo(iso) {
+    if (!iso) return '';
+    const mins = Math.floor((Date.now() - new Date(iso).getTime()) / 60000);
+    if (mins < 1) return '방금';
+    if (mins < 60) return `${mins}분 전`;
+    if (mins < 60 * 24) return `${Math.floor(mins / 60)}시간 전`;
+    return new Date(iso).toLocaleDateString('ko-KR');
+  }
+
+  function renderNotifications() {
+    const unread = orders.filter(o => !o.adminRead);
+    const badge = document.getElementById('notif-badge');
+    badge.style.display = unread.length ? 'flex' : 'none';
+    badge.textContent = unread.length > 99 ? '99+' : unread.length;
+    document.title = (unread.length ? `(${unread.length}) ` : '') + 'BMT 재고관리';
+
+    const list = document.getElementById('notif-list');
+    list.innerHTML = unread.length
+      ? unread.slice(0, 20).map(o => `
+          <div class="notif-item" onclick="openOrderFromNotif(${o.id})">
+            <div class="n-top"><span>${esc(o.staff)}</span><span>${timeAgo(o.createdAt)}</span></div>
+            <div class="n-title">${esc(o.customer)} · ${esc(o.model)}${o.qty > 1 ? ` ×${o.qty}대` : ''}${o.reservation ? ' <span class="res-pill">예약</span>' : ''}</div>
+            <div style="font-size:12.5px; color:var(--ink-soft);">${esc(o.color)}</div>
+          </div>`).join('')
+      : '<div class="notif-empty">새 주문이 없어요</div>';
+
+    const canAsk = 'Notification' in window && Notification.permission === 'default';
+    document.getElementById('notif-foot').style.display = canAsk ? 'block' : 'none';
+  }
+
+  function toggleNotifPanel(e) {
+    e.stopPropagation();
+    document.getElementById('notif-panel').classList.toggle('show');
+  }
+
+  function closeNotifPanel() {
+    document.getElementById('notif-panel').classList.remove('show');
+  }
+
+  function playBeep() {
+    try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const t = ctx.currentTime;
+      [880, 1175].forEach((freq, i) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.frequency.value = freq;
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        const start = t + i * 0.18;
+        gain.gain.setValueAtTime(0.0001, start);
+        gain.gain.exponentialRampToValueAtTime(0.25, start + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.16);
+        osc.start(start);
+        osc.stop(start + 0.17);
+      });
+      setTimeout(() => ctx.close(), 800);
+    } catch (e) {}
+  }
+
+  function alertNewOrders(newOnes) {
+    const first = newOnes[0];
+    const msg = newOnes.length === 1
+      ? `🔔 새 주문: ${first.staff} · ${first.customer} · ${first.model}`
+      : `🔔 새 주문 ${newOnes.length}건이 들어왔어요`;
+    showToast(msg, false, 5000);
+    playBeep();
+    const btn = document.getElementById('notif-btn');
+    btn.classList.remove('ring');
+    void btn.offsetWidth;
+    btn.classList.add('ring');
+    if ('Notification' in window && Notification.permission === 'granted' && document.hidden) {
+      try { new Notification('BMT 새 주문', { body: msg.replace('🔔 ', '') }); } catch (e) {}
+    }
+  }
+
+  function enableDesktopNotif() {
+    if (!('Notification' in window)) return;
+    Notification.requestPermission().then(() => renderNotifications());
+  }
+
+  async function markRead(id) {
+    const { error } = await supabaseClient.from('orders').update({ admin_read: true }).eq('id', id);
+    if (error) { showToast('읽음 처리에 실패했습니다.', true); return; }
+    const o = orders.find(x => x.id === id);
+    if (o) o.adminRead = true;
+    rerenderOrdersKeepInputs();
+    renderNotifications();
+  }
+
+  function rerenderOrdersKeepInputs() {
+    const saved = snapshotOrderInputs();
+    renderOrders();
+    restoreOrderInputs(saved);
+  }
+
+  async function markAllRead() {
+    const ids = orders.filter(o => !o.adminRead).map(o => o.id);
+    if (!ids.length) return;
+    const { error } = await supabaseClient.from('orders').update({ admin_read: true }).in('id', ids);
+    if (error) { showToast('읽음 처리에 실패했습니다.', true); return; }
+    orders.forEach(o => { o.adminRead = true; });
+    rerenderOrdersKeepInputs();
+    renderNotifications();
+  }
+
+  async function openOrderFromNotif(id) {
+    const o = orders.find(x => x.id === id);
+    closeNotifPanel();
+    switchTab('orders');
+    if (o) setDateFilter(o.date === todayStr() ? 'today' : 'custom', o.date);
+    await markRead(id);
+  }
+
+  function startOrderWatch() {
+    stopOrderWatch();
+    orderChannel = supabaseClient.channel('admin-orders')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, () => loadOrders({ silent: true }))
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'online_requests' }, () => loadRequests({ silent: true }))
+      .subscribe();
+    orderPollTimer = setInterval(() => { loadOrders({ silent: true }); loadRequests({ silent: true }); }, 30000);
+  }
+
+  /* ---------- 온라인 신청 ---------- */
+  let requests = [];
+  let reqFilter = '신규';
+  const REQ_STATUSES = ['신규', '상담중', '완료', '취소'];
+  const REQ_CLASS = { '신규': 's-new', '상담중': 's-ing', '완료': 's-done', '취소': 's-cancel' };
+  const REQ_JOIN_LABELS = { '기변': '기기변경', 'MNP': '번호이동', '신규': '신규가입' };
+
+  async function loadRequests(opts = {}) {
+    const { data, error } = await supabaseClient
+      .from('online_requests').select('*').order('created_at', { ascending: false }).limit(500);
+    if (error) { if (!opts.silent) showToast('온라인 신청을 불러오지 못했습니다.', true); return; }
+    const prevNew = requests.filter(r => r.status === '신규').length;
+    requests = data;
+    const nowNew = requests.filter(r => r.status === '신규').length;
+    if (opts.silent && nowNew > prevNew) showToast(`새 온라인 신청 ${nowNew - prevNew}건이 들어왔어요.`);
+    renderRequests();
+  }
+
+  function setReqFilter(status) { reqFilter = status; renderRequests(); }
+
+  function renderRequests() {
+    const counts = { '전체': requests.length };
+    REQ_STATUSES.forEach(s => counts[s] = requests.filter(r => r.status === s).length);
+    document.querySelectorAll('#req-filters .req-filter').forEach(b => {
+      b.classList.toggle('active', b.dataset.status === reqFilter);
+      b.textContent = `${b.dataset.status} ${counts[b.dataset.status]}`;
+    });
+    const badge = document.getElementById('req-count');
+    badge.textContent = counts['신규'];
+    badge.classList.toggle('show', counts['신규'] > 0);
+
+    const list = reqFilter === '전체' ? requests : requests.filter(r => r.status === reqFilter);
+    const body = document.getElementById('requests-body');
+    if (list.length === 0) {
+      body.innerHTML = `<tr><td colspan="8" class="empty">${reqFilter === '전체' ? '아직 들어온 신청이 없어요.' : reqFilter + ' 신청이 없어요.'}</td></tr>`;
+      return;
+    }
+    body.innerHTML = list.map(r => {
+      const d = new Date(r.created_at);
+      const when = `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+      return `
+        <tr class="${r.status === '신규' ? 'req-new' : ''}">
+          <td>${when}<div class="req-sub">${timeAgo(r.created_at)}</div></td>
+          <td><b>${esc(r.customer_name)}</b>${r.birth_date ? ` <span class="req-birth">${esc(r.birth_date)}-${esc(r.gender_digit || '')}●●●●●●</span>` : ''}<div class="req-sub"><a href="tel:${esc(r.phone)}">${formatPhone(r.phone)}</a></div>${r.delivery_method ? `<div class="req-sub"><span class="req-deliv ${r.delivery_method === '퀵' ? 'quick' : ''}">${esc(r.delivery_method)}</span></div>` : ''}${r.address ? `<div class="req-sub req-addr">${esc(r.address)}</div>` : ''}</td>
+          <td>${esc(r.model)}<div class="req-sub">${esc(r.color)}</div></td>
+          <td class="req-plan">${esc(r.carrier)} ${REQ_JOIN_LABELS[r.join_type] || esc(r.join_type)}${r.prev_carrier ? `<div class="req-sub">기존 <b>${esc(r.prev_carrier)}</b></div>` : ''}<div class="req-sub">${esc(r.discount_type)} · ${esc(r.plan)}</div></td>
+          <td>${r.monthly_estimate ? r.monthly_estimate.toLocaleString() + '원' : '-'}</td>
+          <td class="req-memo">${esc(r.memo) || '-'}</td>
+          <td>
+            <select class="req-status ${REQ_CLASS[r.status] || ''}" onchange="setRequestStatus(${r.id}, this.value)">
+              ${REQ_STATUSES.map(s => `<option ${s === r.status ? 'selected' : ''}>${s}</option>`).join('')}
+            </select>
+          </td>
+          <td style="white-space:nowrap;"><button class="btn-sm btn-approve" onclick="sendRequestSms(${r.id})">문자 보내기</button><button class="btn-sm btn-reject" onclick="deleteRequest(${r.id})">삭제</button></td>
+        </tr>`;
+    }).join('');
+  }
+
+  async function setRequestStatus(id, status) {
+    const { error } = await supabaseClient.from('online_requests').update({ status, admin_read: true }).eq('id', id);
+    if (error) { showToast('상태 변경에 실패했습니다.', true); return; }
+    const r = requests.find(x => x.id === id);
+    if (r) { r.status = status; r.admin_read = true; }
+    renderRequests();
+    showToast(`${r ? r.customer_name + '님 신청을 ' : ''}'${status}'(으)로 바꿨어요.`);
+  }
+
+  // ─── 상담 신청 안내 문자 ───
+  // 문구를 바꾸려면 여기만 고치면 돼요. {이름} {모델} {색상} {가입유형} {매장번호} 는 자동으로 채워져요.
+  const STORE_PHONE = '032-327-8009';
+  const REQUEST_SMS_TEMPLATE = `[BMT KT 온라인샵] 상담 신청 접수 안내
+
+{이름} 고객님, 안녕하세요.
+{모델} {색상} ({가입유형}) 상담 신청이 접수되었습니다.
+담당자가 곧 연락드려 신청 내용을 확인해 드릴게요.
+
+■ 배송 안내
+- 택배: 16시까지 상담 완료 시 당일 우체국택배 무료 발송
+- 퀵: 수도권(서울·인천·경기) 17시까지 상담 완료 시 당일 퀵 발송
+ (거리에 따라 추가금이 발생할 수 있어요)
+※ 일부 재고는 당일 발송/퀵 발송이 어려울 수 있습니다.
+
+■ 요금제 안내
+개통은 90 초이스 이상 요금제로 가능합니다.
+원하시는 요금제가 있으시면 통화 시 말씀해 주세요.
+(다이렉트/요고 요금제는 불가합니다)
+
+■ 요금제 변경 안내
+개통 후 183일이 지나면 요금제 변경이 가능합니다.
+월 47,000원 이상 요금제로 변경 시 위약금이 없으며,
+그 미만으로 변경 시 공통지원금·추가지원금 차액 위약금이 발생할 수 있습니다.
+※ 183일 이전 요금제 하향 시 지원금을 반환하셔야 합니다.
+※ 다이렉트/요고 등 무약정 요금제로는 변경이 불가합니다.
+
+■ 해지 안내
+휴대폰은 2년 약정으로 진행되며,
+약정기간 내 해지 시 지원금이 위약금으로 청구될 수 있습니다.
+위약금을 내시더라도 개통 후 183일 이전에는 해지가 불가합니다.
+
+■ 교환/불량 안내
+- 개통 후 단순 변심으로 인한 교환·취소는 불가합니다.
+- 기기 개봉 및 개통 시 기기 이력이 남기 때문에,
+ 취소를 원하시면 발생한 손해 금액을 전액 부담하셔야 합니다.
+- 초기 불량은 개통 후 10일 이내,
+ 서비스센터에서 교품증(불량 확인서)을 발급받으신 경우 교환 가능합니다.
+
+━━━━━━━━━━━━━━
+위 안내 내용을 확인하셨다면
+이 문자에 "동의합니다" 라고 회신 부탁드립니다.
+회신이 확인되면 바로 개통 절차를 진행해 드릴게요.
+
+※ 문자 발송 후 24시간 내 회신이 없으면
+ 상담 신청이 자동 취소되는 점 양해 부탁드립니다.
+
+문의: {매장번호}
+감사합니다.`;
+
+  function buildRequestSms(r) {
+    const fill = {
+      '이름': r.customer_name || '',
+      '모델': r.model || '',
+      '색상': r.color || '',
+      '가입유형': `KT ${REQ_JOIN_LABELS[r.join_type] || r.join_type || ''}`.trim(),
+      '매장번호': STORE_PHONE,
+    };
+    return REQUEST_SMS_TEMPLATE.replace(/\{(이름|모델|색상|가입유형|매장번호)\}/g, (_, k) => fill[k]);
+  }
+
+  // 폰에서 누르면 문자 앱이 손님 번호 + 문구가 채워진 채로 열림. PC 등에서 대비해 문구도 복사해둠
+  async function sendRequestSms(id) {
+    const r = requests.find(x => x.id === id);
+    if (!r) return;
+    const text = buildRequestSms(r);
+    const to = (r.phone || '').replace(/\D/g, '');
+    let copied = false;
+    try { await navigator.clipboard.writeText(text); copied = true; } catch {}
+    const isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    const isMobile = isIOS || /Android/i.test(navigator.userAgent);
+    if (isMobile) {
+      location.href = `sms:${to}${isIOS ? '&' : '?'}body=${encodeURIComponent(text)}`;
+    } else {
+      showToast(copied ? `문구를 복사했어요. ${formatPhone(r.phone)} 로 붙여넣어 보내주세요.` : '이 기기에선 문자 앱을 열 수 없어요. 폰에서 눌러주세요.', !copied, 4000);
+    }
+  }
+
+  async function deleteRequest(id) {
+    const r = requests.find(x => x.id === id);
+    if (!confirm(`${r ? r.customer_name + '님 ' : ''}신청을 삭제할까요? 되돌릴 수 없어요.`)) return;
+    const { error } = await supabaseClient.from('online_requests').delete().eq('id', id);
+    if (error) { showToast('삭제에 실패했습니다.', true); return; }
+    requests = requests.filter(x => x.id !== id);
+    renderRequests();
+    showToast('신청을 삭제했어요.');
+  }
+
+  function stopOrderWatch() {
+    if (orderChannel) { supabaseClient.removeChannel(orderChannel); orderChannel = null; }
+    if (orderPollTimer) { clearInterval(orderPollTimer); orderPollTimer = null; }
+  }
+
+  document.addEventListener('click', closeNotifPanel);
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && currentUser) { loadOrders({ silent: true }); loadRequests({ silent: true }); }
+  });
+
+  async function loadActivations() {
+    const { data, error } = await supabaseClient.from('activations').select('*')
+      .order('activation_date', { ascending: false }).order('id', { ascending: false });
+    if (error) { showToast('개통 정보를 불러오지 못했습니다.', true); return; }
+    activations = data.map(a => ({
+      id: a.id, date: a.activation_date, staff: a.staff_group, customer: a.customer_name,
+      phone: a.phone, type: a.join_type, model: a.model, plan: a.plan, memo: a.memo || '', rebate: a.rebate || 0, carrierRebate: a.carrier_rebate || 0,
+      publicSubsidy: a.public_subsidy || 0, extraSubsidy: a.extra_subsidy || 0
+    }));
+    renderActivations();
+    renderDealerOptions();
+    renderSettlement();
+  }
+
+  const BRAND_ORDER = ['삼성', '애플'];
+  const MODEL_RELEASE_ORDER = [
+    '갤럭시 Z 폴드8 울트라',
+    '갤럭시 Z 폴드8',
+    '갤럭시 Z 플립8',
+    '갤럭시 S26 울트라',
+    '갤럭시 S26',
+    '아이폰 17 프로맥스',
+    '아이폰 17 프로',
+    '아이폰 에어',
+    '갤럭시 S25 울트라',
+    '갤럭시 점프5'
+  ];
+  function getModelRank(name) {
+    const idx = MODEL_RELEASE_ORDER.findIndex(m => name.startsWith(m));
+    return idx === -1 ? MODEL_RELEASE_ORDER.length : idx;
+  }
+  function sortProductsByRelease(list) {
+    return list.sort((a, b) => {
+      const brandDiff = BRAND_ORDER.indexOf(a.brand) - BRAND_ORDER.indexOf(b.brand);
+      if (brandDiff !== 0) return brandDiff;
+      return getModelRank(a.name) - getModelRank(b.name);
+    });
+  }
+
+  async function loadStock() {
+    const { data, error } = await supabaseClient.from('products').select('*').order('name');
+    if (error) { showToast('재고 정보를 불러오지 못했습니다.', true); return; }
+    products = sortProductsByRelease(data.map(p => ({ ...p, colorHex: p.color_hex })));
+    renderStock();
+    renderRegProductOptions();
+    renderDealerOptions();
+  }
+
+  /* ---------- 등록(입고): 새 품목 + 바코드 스캔 ---------- */
+  let regSerials = [];
+
+  const stockText = q => q < 0 ? `예약 대기 ${-q}대` : `재고 ${q}대`;
+
+  function renderRegProductOptions() {
+    const sel = document.getElementById('reg-product');
+    if (!sel) return;
+    const prev = sel.value || 'new';
+    sel.innerHTML = '<option value="new">➕ 새 품목 직접 입력</option>' +
+      products.map(p => `<option value="${p.id}">${esc(p.brand)} ${esc(p.name)} · ${esc(p.color)} (${stockText(p.qty)})</option>`).join('');
+    sel.value = [...sel.options].some(o => o.value === prev) ? prev : 'new';
+    onRegProductChange(true);
+  }
+
+  function onRegProductChange(keepFocus) {
+    const sel = document.getElementById('reg-product');
+    const isNew = sel.value === 'new';
+    document.getElementById('reg-new-fields').style.display = isNew ? 'block' : 'none';
+    const cur = document.getElementById('reg-current');
+    const p = isNew ? null : products.find(x => String(x.id) === sel.value);
+    cur.style.display = p ? 'block' : 'none';
+    if (p) cur.textContent = `현재 ${stockText(p.qty)} · 가격 ${p.price.toLocaleString()}원 · 공시지원금 ${(p.subsidy_amount || 0).toLocaleString()}원`;
+    updateRegSummary();
+    if (keepFocus !== true) document.getElementById(isNew ? 'new-name' : 'reg-serial').focus();
+  }
+
+  const normCode = s => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+
+  function findProductsByScannedCode(raw) {
+    const s = normCode(raw);
+    if (s.length < 6) return [];
+    const withCode = products.filter(p => p.model_code);
+    let hits = withCode.filter(p => normCode(p.model_code) === s);
+    if (!hits.length) {
+      hits = withCode.filter(p => s.includes(normCode(p.model_code)));
+      if (hits.length > 1) {
+        const longest = Math.max(...hits.map(p => normCode(p.model_code).length));
+        hits = hits.filter(p => normCode(p.model_code).length === longest);
+      }
+    }
+    if (!hits.length) hits = withCode.filter(p => normCode(p.model_code).startsWith(s));
+    return hits;
+  }
+
+  const looksLikeModelCode = raw => /^(SM-?[A-Z]\d{3}[A-Z0-9-]*|AIP[A-Z0-9-]{3,})$/i.test(String(raw).trim());
+
+  function handleModelCodeScan(raw) {
+    const sel = document.getElementById('reg-product');
+    const hits = findProductsByScannedCode(raw);
+
+    if (hits.length === 1) {
+      const p = hits[0];
+      if (sel.value !== String(p.id) && regSerials.length > 0 &&
+          !confirm(`지금까지 스캔한 일련번호 ${regSerials.length}개가 있어요.\n품목을 "${p.name} · ${p.color}"(으)로 바꾸면 이 번호들도 그 품목으로 입고돼요.\n\n품목을 바꿀까요?`)) {
+        return true;
+      }
+      sel.value = String(p.id);
+      onRegProductChange(true);
+      showToast(`📦 ${p.brand} ${p.name} · ${p.color} 선택 (${stockText(p.qty)}) — 이어서 일련번호를 스캔하세요`);
+      return true;
+    }
+
+    if (hits.length > 1) {
+      const colors = hits.map(p => p.color).join(', ');
+      showToast(`같은 코드에 색상이 여러 개예요 (${colors}). 색상까지 나오는 코드로 다시 스캔하거나 직접 선택해주세요.`, true);
+      return true;
+    }
+
+    if (looksLikeModelCode(raw)) {
+      const code = String(raw).trim().toUpperCase();
+      const family = MODEL_FAMILY_CODES.find(([, c]) => normCode(code).startsWith(normCode(c)));
+      sel.value = 'new';
+      onRegProductChange(true);
+      document.getElementById('new-code').value = code;
+      document.getElementById('new-brand').value = /^AIP/i.test(code) ? '애플' : '삼성';
+      document.getElementById('new-name').value = family ? family[0] + ' ' : '';
+      document.getElementById('new-color').value = '';
+      document.getElementById('new-price').value = '';
+      document.getElementById('new-subsidy').value = '';
+      showToast('처음 보는 모델코드예요. 모델명/색상/가격을 입력해주세요.', true);
+      document.getElementById('new-name').focus();
+      return true;
+    }
+    return false;
+  }
+
+  function addScannedSerial() {
+    const input = document.getElementById('reg-serial');
+    const serial = input.value.trim();
+    if (!serial) return;
+    if (handleModelCodeScan(serial)) {
+      input.value = '';
+      return;
+    }
+    if (regSerials.includes(serial)) { showToast('이미 스캔한 일련번호예요.', true); input.select(); return; }
+    regSerials.push(serial);
+    input.value = '';
+    input.focus();
+    renderRegSerials();
+  }
+
+  function removeScannedSerial(i) {
+    regSerials.splice(i, 1);
+    renderRegSerials();
+  }
+
+  function renderRegSerials() {
+    document.getElementById('reg-serial-list').innerHTML = regSerials
+      .map((s, i) => `<span class="chip">${esc(s)}<button type="button" onclick="removeScannedSerial(${i})" aria-label="삭제">×</button></span>`)
+      .join('');
+    updateRegSummary();
+  }
+
+  function updateRegSummary() {
+    const manual = Math.max(parseInt(document.getElementById('new-qty').value) || 0, 0);
+    const total = regSerials.length + manual;
+    document.getElementById('reg-summary').textContent = total
+      ? `이번에 입고할 수량: ${total}대 (스캔 ${regSerials.length}대${manual > 0 ? ` + 직접 ${manual}대` : ''})`
+      : '';
+  }
+
+  function resetRegForm() {
+    regSerials = [];
+    ['new-name', 'new-color', 'new-code', 'new-price', 'new-subsidy', 'new-qty', 'reg-serial'].forEach(id => { document.getElementById(id).value = ''; });
+    document.getElementById('reg-product').value = 'new';
+    renderRegSerials();
+    onRegProductChange(true);
+  }
+
+  async function registerInbound() {
+    const sel = document.getElementById('reg-product');
+    const manual = Math.max(parseInt(document.getElementById('new-qty').value) || 0, 0);
+    const addQty = regSerials.length + manual;
+    const isNew = sel.value === 'new';
+    let product = null;
+    let newFields = null;
+
+    if (isNew) {
+      const brand = document.getElementById('new-brand').value;
+      const name = document.getElementById('new-name').value.trim();
+      const color = document.getElementById('new-color').value.trim();
+      const price = parseInt(document.getElementById('new-price').value);
+      if (!name) { showToast('모델명을 입력해주세요.', true); return; }
+      if (!color) { showToast('색상을 입력해주세요.', true); return; }
+      if (isNaN(price)) { showToast('가격을 입력해주세요.', true); return; }
+      newFields = {
+        brand, name, color, price,
+        model_code: document.getElementById('new-code').value.trim() || guessModelCode(name),
+        subsidy_amount: parseInt(document.getElementById('new-subsidy').value) || 0
+      };
+      product = products.find(p => p.brand === brand && p.name.trim() === name && p.color.trim() === color) || null;
+      if (product && addQty === 0) {
+        showToast('이미 등록된 품목이에요. 일련번호를 스캔하거나 수량을 입력해주세요.', true);
+        return;
+      }
+    } else {
+      product = products.find(p => String(p.id) === sel.value);
+      if (!product) { showToast('품목을 선택해주세요.', true); return; }
+      if (addQty === 0) { showToast('일련번호를 스캔하거나 수량을 입력해주세요.', true); return; }
+    }
+
+    if (regSerials.length) {
+      const { data: dup, error: dupError } = await supabaseClient
+        .from('device_serials').select('serial_no').in('serial_no', regSerials);
+      if (dupError) { showToast('일련번호 확인에 실패했습니다: ' + dupError.message, true); return; }
+      if (dup && dup.length) {
+        const names = dup.slice(0, 3).map(d => d.serial_no).join(', ');
+        showToast(`이미 등록된 일련번호가 있어요: ${names}${dup.length > 3 ? ' 외 ' + (dup.length - 3) + '건' : ''}`, true);
+        return;
+      }
+    }
+
+    let created = false;
+    if (!product) {
+      const { data, error } = await supabaseClient.from('products')
+        .insert({ ...newFields, color_hex: '#cccccc', qty: 0 }).select().single();
+      if (error) { showToast('품목 등록에 실패했습니다: ' + error.message, true); return; }
+      product = { ...data, colorHex: data.color_hex };
+      created = true;
+    }
+
+    if (regSerials.length) {
+      const { error } = await supabaseClient.from('device_serials').insert(
+        regSerials.map(s => ({ product_id: product.id, serial_no: s, received_by: currentUser.id }))
+      );
+      if (error) { showToast('일련번호 등록에 실패했습니다: ' + error.message, true); return; }
+    }
+
+    if (addQty > 0) {
+      const { data: cur } = await supabaseClient.from('products').select('qty').eq('id', product.id).single();
+      const base = cur ? cur.qty : product.qty;
+      const { error } = await supabaseClient.from('products').update({ qty: base + addQty }).eq('id', product.id);
+      if (error) { showToast('재고 수량 갱신에 실패했습니다: ' + error.message, true); return; }
+    }
+
+    const label = `${product.brand} ${product.name} · ${product.color}`;
+    regSerials = [];
+    ['new-name', 'new-color', 'new-code', 'new-price', 'new-subsidy', 'new-qty', 'reg-serial'].forEach(id => { document.getElementById(id).value = ''; });
+    renderRegSerials();
+    await loadStock();
+    sel.value = String(product.id);
+    onRegProductChange(true);
+    await loadInboundLog();
+    document.getElementById('reg-serial').focus();
+    showToast(addQty > 0
+      ? `${label} ${addQty}대 입고 완료${created ? ' (신규 품목 등록)' : ''}`
+      : `${label} 품목이 등록되었습니다.`);
+  }
+
+  let inboundLog = [];
+
+  async function loadInboundLog() {
+    const body = document.getElementById('inbound-body');
+    if (!body) return;
+    const { data, error } = await supabaseClient
+      .from('device_serials')
+      .select('id, serial_no, received_at, product_id, products(brand, name, color)')
+      .order('received_at', { ascending: false })
+      .limit(50);
+    if (error) { body.innerHTML = `<tr><td colspan="4" class="empty">입고 내역을 불러오지 못했습니다.</td></tr>`; return; }
+    inboundLog = data || [];
+    if (inboundLog.length === 0) {
+      body.innerHTML = `<tr><td colspan="4" class="empty">등록된 입고 내역이 없습니다.</td></tr>`;
+      return;
+    }
+    body.innerHTML = inboundLog.map(d => `
+      <tr>
+        <td>${new Date(d.received_at).toLocaleString('ko-KR')}</td>
+        <td>${d.products ? esc(d.products.brand + ' ' + d.products.name + ' · ' + d.products.color) : '-'}</td>
+        <td>${esc(d.serial_no)}</td>
+        <td><button class="btn-sm btn-reject" onclick="cancelInbound(${d.id})">입고취소</button></td>
+      </tr>
+    `).join('');
+  }
+
+  async function cancelInbound(id) {
+    const entry = inboundLog.find(d => d.id === id);
+    if (!entry) return;
+    const label = entry.products ? `${entry.products.brand} ${entry.products.name} · ${entry.products.color}` : '해당 품목';
+
+    const assigned = orders.find(o => o.serial && o.serial.split(/[\s,]+/).includes(entry.serial_no));
+    if (assigned) {
+      showToast(`이미 ${assigned.customer}님 주문에 배정된 일련번호라 취소할 수 없어요.`, true);
+      return;
+    }
+
+    const { data: cur, error: curError } = await supabaseClient.from('products').select('qty').eq('id', entry.product_id).single();
+    if (curError || !cur) { showToast('재고 정보를 확인하지 못했습니다.', true); return; }
+    if (cur.qty < 1) {
+      showToast('현재 재고가 0대라 취소하면 재고가 맞지 않아요. 재고표에서 수량을 먼저 확인해주세요.', true);
+      return;
+    }
+
+    if (!confirm(`입고를 취소할까요?\n\n${label}\n일련번호: ${entry.serial_no}\n\n입고 기록이 삭제되고 재고가 1대 줄어듭니다.`)) return;
+
+    const { data: deleted, error: delError } = await supabaseClient.from('device_serials').delete().eq('id', id).select('id');
+    if (delError) { showToast('입고 취소에 실패했습니다: ' + delError.message, true); return; }
+    if (!deleted || deleted.length === 0) {
+      showToast('취소되지 않았어요. 권한 설정(add_inbound_cancel.sql)을 먼저 실행했는지 확인해주세요.', true);
+      return;
+    }
+
+    const { error: qtyError } = await supabaseClient.from('products').update({ qty: cur.qty - 1 }).eq('id', entry.product_id);
+    if (qtyError) { showToast('기록은 삭제됐지만 재고 수량 반영에 실패했어요. 재고표에서 직접 수정해주세요.', true); }
+
+    await loadStock();
+    await loadInboundLog();
+    if (!qtyError) showToast(`입고가 취소되었습니다. (${entry.serial_no})`);
+  }
+
+  async function loadAccounts() {
+    const { data, error } = await supabaseClient
+      .from('profiles').select('*').eq('role', 'staff').order('created_at', { ascending: false });
+    if (error) { showToast('거래처 정보를 불러오지 못했습니다.', true); return; }
+    accounts = data.map(a => ({
+      uid: a.id, id: a.login_id, name: a.name, group: a.group_name,
+      joined: (a.created_at || '').slice(0, 10), status: a.status
+    }));
+    renderAccounts();
+  }
+
+  function switchTab(name) {
+    document.querySelectorAll('.side-tab').forEach(t => t.classList.toggle('active', t.dataset.tab === name));
+    document.getElementById('tab-requests').style.display = name === 'requests' ? 'block' : 'none';
+    document.getElementById('tab-orders').style.display = name === 'orders' ? 'block' : 'none';
+    document.getElementById('tab-activation').style.display = name === 'activation' ? 'block' : 'none';
+    document.getElementById('tab-settlement').style.display = name === 'settlement' ? 'block' : 'none';
+    if (name === 'settlement') { stlView = null; renderSettlement(); }
+    document.getElementById('tab-stock').style.display = name === 'stock' ? 'block' : 'none';
+    document.getElementById('tab-accounts').style.display = name === 'accounts' ? 'block' : 'none';
+    closeSidebar();
+  }
+
+  function toggleSidebar() {
+    document.getElementById('sidebar').classList.toggle('show');
+    document.getElementById('sidebar-backdrop').classList.toggle('show');
+  }
+
+  function closeSidebar() {
+    document.getElementById('sidebar').classList.remove('show');
+    document.getElementById('sidebar-backdrop').classList.remove('show');
+  }
+
+  function showToast(msg, isWarn, ms = 2600) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.className = 'show' + (isWarn ? ' warn' : '');
+    clearTimeout(window._toastTimer);
+    window._toastTimer = setTimeout(() => { t.className = ''; }, ms);
+  }
+
+  function formatPhone(raw) {
+    if (!raw) return '-';
+    const digits = raw.replace(/\D/g, '');
+    if (digits.length === 11) return digits.replace(/(\d{3})(\d{4})(\d{4})/, '$1-$2-$3');
+    if (digits.length === 10) return digits.replace(/(\d{3})(\d{3})(\d{4})/, '$1-$2-$3');
+    return raw;
+  }
+
+  function autoFormatPhone(input) {
+    const digits = input.value.replace(/\D/g, '').slice(0, 11);
+    let formatted = digits;
+    if (digits.length > 3 && digits.length <= 7) {
+      formatted = digits.replace(/(\d{3})(\d+)/, '$1-$2');
+    } else if (digits.length > 7) {
+      formatted = digits.replace(/(\d{3})(\d{4})(\d+)/, '$1-$2-$3');
+    }
+    input.value = formatted;
+  }
+
+  /* ---------- 개통 ---------- */
+  function lookupSerial() {
+    const serial = document.getElementById('act-serial').value.trim();
+    const resultBox = document.getElementById('act-lookup-result');
+    if (!serial) { showToast('일련번호를 입력해주세요.', true); return; }
+
+    const matched = orders.find(o => o.serial && o.serial.split(/[\s,]+/).includes(serial));
+    if (!matched) {
+      resultBox.textContent = '해당 일련번호로 배정된 주문을 찾을 수 없습니다.';
+      resultBox.className = 'warn';
+      return;
+    }
+
+    document.getElementById('act-customer').value = matched.customer;
+    document.getElementById('act-phone').value = formatPhone(matched.phone);
+    document.getElementById('act-model').value = matched.model;
+    document.getElementById('act-dealer').value = matched.staff === '미지정' ? '' : matched.staff;
+    if (matched.joinType) document.getElementById('act-type').value = matched.joinType;
+    rebateTouched = false;
+    publicTouched = false;
+    autoFillRebate();
+    autoFillPublicSubsidy();
+    resultBox.textContent = `${matched.staff} · ${matched.customer} (${formatPhone(matched.phone)}) 정보를 불러왔습니다.`;
+    resultBox.className = 'ok';
+  }
+
+  /* ---------- 공시지원금 자동 입력 (재고표 기준) ---------- */
+  let publicTouched = false;
+
+  function autoFillPublicSubsidy() {
+    const model = document.getElementById('act-model').value.trim();
+    const input = document.getElementById('act-public-subsidy');
+    if (publicTouched || !model) return;
+    const p = products.find(x => modelKeyOf(x.name) === modelKeyOf(model));
+    input.value = p ? (p.subsidy_amount || 0) : '';
+  }
+
+  function onActModelInput() {
+    autoFillRebate();
+    autoFillPublicSubsidy();
+  }
+
+  /* ---------- 리베이트 (거래처 + 모델 + 개통유형) ---------- */
+  let rebates = [];
+  let rebateTouched = false;
+
+  const modelKeyOf = s => String(s || '').toLowerCase().replace(/\s+/g, '');
+
+  const DEFAULT_DEALER = '*';
+  const dealerLabel = d => (d === DEFAULT_DEALER ? '전체 기본' : d);
+  const baseModelOf = s => String(s || '').replace(/\s*\([^)]*\)\s*$/, '').trim();
+
+  // 우선순위: 거래처 지정(모델 정확) > 거래처 지정(용량 뺀 모델) > 전체 기본(모델 정확) > 전체 기본(용량 뺀 모델)
+  function findRebateMatch(dealer, model, type) {
+    const d = String(dealer || '').trim();
+    const keys = [modelKeyOf(model), modelKeyOf(baseModelOf(model))];
+    const dealers = d ? [d, DEFAULT_DEALER] : [DEFAULT_DEALER];
+    for (const dl of dealers) {
+      for (const k of keys) {
+        const rule = rebates.find(r => r.dealer === dl && r.model_key === k && r.join_type === type);
+        if (rule) return { rule, isDefault: dl === DEFAULT_DEALER };
+      }
+    }
+    return null;
+  }
+
+  function findRebate(dealer, model, type) {
+    const m = findRebateMatch(dealer, model, type);
+    return m ? m.rule : null;
+  }
+
+  async function loadRebates() {
+    const { data, error } = await supabaseClient.from('rebates').select('*').order('dealer').order('model');
+    if (error) { rebates = []; return; }
+    rebates = data || [];
+    renderRebatePanel();
+  }
+
+  function renderDealerOptions() {
+    const names = new Set();
+    accounts.forEach(a => names.add(a.group));
+    orders.forEach(o => names.add(o.staff));
+    activations.forEach(a => names.add(a.staff));
+    rebates.forEach(r => names.add(r.dealer));
+    names.delete('미지정'); names.delete(''); names.delete(undefined);
+    document.getElementById('dealer-list').innerHTML = [...names].sort().map(n => `<option value="${esc(n)}"></option>`).join('');
+    const modelNames = new Set();
+    products.forEach(p => { modelNames.add(p.name); modelNames.add(baseModelOf(p.name)); });
+    document.getElementById('model-list').innerHTML = [...modelNames].map(n => `<option value="${esc(n)}"></option>`).join('');
+  }
+
+  function autoFillRebate() {
+    const dealer = document.getElementById('act-dealer').value.trim();
+    const model = document.getElementById('act-model').value.trim();
+    const type = document.getElementById('act-type').value;
+    const input = document.getElementById('act-rebate');
+    const hint = document.getElementById('act-rebate-hint');
+    const match = model ? findRebateMatch(dealer, model, type) : null;
+
+    if (match) {
+      const rule = match.rule;
+      const who = match.isDefault ? `기본 R/B(전체 거래처)` : `${dealer} 전용 R/B`;
+      if (!rebateTouched) input.value = rule.amount;
+      hint.textContent = rebateTouched && String(rule.amount) !== input.value
+        ? `📌 ${who} 기준은 ${rule.amount.toLocaleString()}원이에요 (지금 입력한 금액으로 등록하면 이 거래처 전용 기준으로 저장돼요)`
+        : `📌 ${who} ${rule.amount.toLocaleString()}원이 자동으로 들어갔어요 (${rule.model} · ${type})`;
+    } else {
+      if (!rebateTouched) input.value = '';
+      hint.textContent = model
+        ? '세팅된 R/B 기준이 없어요. 직접 입력하거나 정산 관리 → R/B 기준 관리에서 미리 세팅해두세요.'
+        : '';
+    }
+    updateClawHint();
+  }
+
+  /* ---------- 받는 R/B (통신사 → 우리, 수익 계산용) ---------- */
+  let carrierRebates = [];
+  const CR_TYPES = [['신규', 'cr-new'], ['MNP', 'cr-mnp'], ['기변', 'cr-chg']];
+
+  const won = n => `${n < 0 ? '-' : ''}${Math.abs(n).toLocaleString()}원`;
+  const marginOf = a => (a.carrierRebate > 0 ? a.carrierRebate - (a.rebate || 0) : null);
+  // 거래처가 준 추가지원금이 우리가 준 R/B보다 크면, 초과분은 우리가 거래처에서 받아야 함
+  const clawbackOf = a => Math.max(0, (a.extraSubsidy || 0) - (a.rebate || 0));
+  const clawCell = a => {
+    const c = clawbackOf(a);
+    return c > 0
+      ? `<b style="color:var(--danger)" title="추가지원금 ${won(a.extraSubsidy || 0)} − 주는 R/B ${won(a.rebate || 0)}">${won(c)} 청구</b>`
+      : '<span style="color:var(--ink-soft)">-</span>';
+  };
+
+  function updateClawHint() {
+    const extra = parseInt(document.getElementById('act-extra-subsidy').value) || 0;
+    const give = parseInt(document.getElementById('act-rebate').value) || 0;
+    const el = document.getElementById('act-claw-hint');
+    const c = Math.max(0, extra - give);
+    el.textContent = c > 0
+      ? `⚠ 추가지원금(${won(extra)})이 주는 R/B(${won(give)})보다 커서, 초과분 ${won(c)}은 거래처에 청구해야 해요.`
+      : '';
+  }
+
+  const marginCell = a => {
+    const m = marginOf(a);
+    if (m === null) return '<span style="color:var(--ink-soft)" title="받는 R/B 기준표에 이 모델/유형이 없어서 계산하지 못했어요 (왼쪽 칸에서 직접 입력도 가능)">-</span>';
+    return `<b style="color:${m < 0 ? 'var(--danger)' : 'var(--ok)'}">${m > 0 ? '+' : ''}${won(m)}</b>`;
+  };
+
+  function findCarrierRebate(model, type) {
+    const keys = [modelKeyOf(model), modelKeyOf(baseModelOf(model))];
+    for (const k of keys) {
+      const rule = carrierRebates.find(r => r.model_key === k && r.join_type === type);
+      if (rule) return rule;
+    }
+    return null;
+  }
+
+  async function loadCarrierRebates() {
+    const { data, error } = await supabaseClient.from('carrier_rebates').select('*').order('model');
+    carrierRebates = error ? [] : (data || []);
+    renderCarrierPanel();
+  }
+
+  function renderCarrierPanel() {
+    const body = document.getElementById('carrier-rebate-body');
+    if (!body) return;
+    if (carrierRebates.length === 0) {
+      body.innerHTML = `<tr><td colspan="4" class="empty">아직 세팅된 받는 R/B가 없어요. 위에서 모델과 금액을 입력해 저장해주세요.</td></tr>`;
+      return;
+    }
+    const sorted = [...carrierRebates].sort((a, b) => a.model.localeCompare(b.model) || a.join_type.localeCompare(b.join_type));
+    body.innerHTML = sorted.map(r => `
+      <tr>
+        <td>${esc(r.model)}</td>
+        <td>${esc(r.join_type)}</td>
+        <td>
+          <div class="invoice-edit">
+            <input type="number" id="cr-amt-${r.id}" value="${r.amount}" style="width:110px;">
+            <button onclick="saveCarrierRule(${r.id})">저장</button>
+          </div>
+        </td>
+        <td><button class="btn-sm btn-reject" onclick="deleteCarrierRule(${r.id})">삭제</button></td>
+      </tr>
+    `).join('');
+  }
+
+  function fillCarrierForm() {
+    const key = modelKeyOf(document.getElementById('cr-model').value);
+    CR_TYPES.forEach(([type, id]) => {
+      const rule = key ? carrierRebates.find(r => r.model_key === key && r.join_type === type) : null;
+      document.getElementById(id).value = rule ? rule.amount : '';
+    });
+  }
+
+  async function saveCarrierForm() {
+    const model = document.getElementById('cr-model').value.trim();
+    if (!model) { showToast('모델을 입력해주세요.', true); return; }
+    const payload = [];
+    for (const [type, id] of CR_TYPES) {
+      const raw = document.getElementById(id).value.trim();
+      if (raw === '') continue;
+      const amount = parseInt(raw);
+      if (isNaN(amount)) { showToast(`${type} 받는 R/B는 숫자로 입력해주세요.`, true); return; }
+      payload.push({ model, model_key: modelKeyOf(model), join_type: type, amount, updated_at: new Date().toISOString() });
+    }
+    if (!payload.length) { showToast('신규 / MNP / 기변 중 하나 이상 금액을 입력해주세요.', true); return; }
+    const { error } = await supabaseClient.from('carrier_rebates').upsert(payload, { onConflict: 'model_key,join_type' });
+    if (error) { showToast('받는 R/B 저장에 실패했습니다: ' + error.message, true); return; }
+    await loadCarrierRebates();
+    showToast(`${model} 받는 R/B ${payload.length}건을 저장했습니다.`);
+  }
+
+  async function saveCarrierRule(id) {
+    const amount = parseInt(document.getElementById('cr-amt-' + id).value);
+    if (isNaN(amount)) { showToast('금액을 숫자로 입력해주세요.', true); return; }
+    const { data, error } = await supabaseClient.from('carrier_rebates')
+      .update({ amount, updated_at: new Date().toISOString() }).eq('id', id).select('id');
+    if (error || !data || !data.length) { showToast('저장하지 못했어요' + (error ? ': ' + error.message : ' (add_carrier_rebates.sql 실행 여부를 확인해주세요)'), true); return; }
+    await loadCarrierRebates();
+    showToast('받는 R/B 기준이 저장되었습니다.');
+  }
+
+  async function deleteCarrierRule(id) {
+    const r = carrierRebates.find(x => x.id === id);
+    if (!r || !confirm(`${r.model} · ${r.join_type} 받는 R/B 기준을 삭제할까요?\n(이미 등록된 개통 내역의 금액은 그대로 남아요)`)) return;
+    const { data, error } = await supabaseClient.from('carrier_rebates').delete().eq('id', id).select('id');
+    if (error || !data || !data.length) { showToast('삭제하지 못했어요' + (error ? ': ' + error.message : ''), true); return; }
+    await loadCarrierRebates();
+    showToast('받는 R/B 기준을 삭제했습니다.');
+  }
+
+  /* ---------- R/B 기준표 직접 세팅 ---------- */
+  const RB_TYPES = [['신규', 'rb-new'], ['MNP', 'rb-mnp'], ['기변', 'rb-chg']];
+
+  function fillRebateForm() {
+    const dealer = document.getElementById('rb-dealer').value.trim() || DEFAULT_DEALER;
+    const key = modelKeyOf(document.getElementById('rb-model').value);
+    RB_TYPES.forEach(([type, id]) => {
+      const rule = key ? rebates.find(r => r.dealer === dealer && r.model_key === key && r.join_type === type) : null;
+      document.getElementById(id).value = rule ? rule.amount : '';
+    });
+  }
+
+  async function saveRebateForm() {
+    const dealer = document.getElementById('rb-dealer').value.trim() || DEFAULT_DEALER;
+    const model = document.getElementById('rb-model').value.trim();
+    if (!model) { showToast('모델을 입력해주세요.', true); return; }
+    const payload = [];
+    for (const [type, id] of RB_TYPES) {
+      const raw = document.getElementById(id).value.trim();
+      if (raw === '') continue;
+      const amount = parseInt(raw);
+      if (isNaN(amount)) { showToast(`${type} R/B는 숫자로 입력해주세요.`, true); return; }
+      payload.push({ dealer, model, model_key: modelKeyOf(model), join_type: type, amount, updated_at: new Date().toISOString() });
+    }
+    if (!payload.length) { showToast('신규 / MNP / 기변 중 하나 이상 금액을 입력해주세요.', true); return; }
+    const { error } = await supabaseClient.from('rebates').upsert(payload, { onConflict: 'dealer,model_key,join_type' });
+    if (error) { showToast('R/B 저장에 실패했습니다: ' + error.message, true); return; }
+    await loadRebates();
+    autoFillRebate();
+    showToast(`${dealerLabel(dealer)} · ${model} R/B ${payload.length}건을 저장했습니다.`);
+  }
+
+  function renderRebatePanel() {
+    const body = document.getElementById('rebate-body');
+    if (!body) return;
+    if (rebates.length === 0) {
+      body.innerHTML = `<tr><td colspan="5" class="empty">아직 저장된 R/B 기준이 없어요. 위에서 세팅하거나, 개통 등록할 때 입력하면 여기에 쌓여요.</td></tr>`;
+      return;
+    }
+    const sorted = [...rebates].sort((a, b) =>
+      (a.dealer === DEFAULT_DEALER ? -1 : 0) - (b.dealer === DEFAULT_DEALER ? -1 : 0) ||
+      a.dealer.localeCompare(b.dealer) || a.model.localeCompare(b.model) || a.join_type.localeCompare(b.join_type));
+    body.innerHTML = sorted.map(r => `
+      <tr>
+        <td>${r.dealer === DEFAULT_DEALER ? '<b>전체 기본</b>' : esc(r.dealer)}</td>
+        <td>${esc(r.model)}</td>
+        <td>${esc(r.join_type)}</td>
+        <td>
+          <div class="invoice-edit">
+            <input type="number" id="rebate-amt-${r.id}" value="${r.amount}" style="width:110px;">
+            <button onclick="saveRebateRule(${r.id})">저장</button>
+          </div>
+        </td>
+        <td><button class="btn-sm btn-reject" onclick="deleteRebateRule(${r.id})">삭제</button></td>
+      </tr>
+    `).join('');
+  }
+
+  async function saveRebateRule(id) {
+    const amount = parseInt(document.getElementById('rebate-amt-' + id).value);
+    if (isNaN(amount)) { showToast('금액을 숫자로 입력해주세요.', true); return; }
+    const { data, error } = await supabaseClient.from('rebates')
+      .update({ amount, updated_at: new Date().toISOString() }).eq('id', id).select('id');
+    if (error || !data || !data.length) { showToast('저장하지 못했어요' + (error ? ': ' + error.message : ' (add_rebates.sql 실행 여부를 확인해주세요)'), true); return; }
+    await loadRebates();
+    autoFillRebate();
+    showToast('리베이트 기준이 저장되었습니다.');
+  }
+
+  async function deleteRebateRule(id) {
+    const r = rebates.find(x => x.id === id);
+    if (!r || !confirm(`${dealerLabel(r.dealer)} · ${r.model} · ${r.join_type} 리베이트 기준을 삭제할까요?\n(이미 등록된 개통 내역의 리베이트는 그대로 남아요)`)) return;
+    const { data, error } = await supabaseClient.from('rebates').delete().eq('id', id).select('id');
+    if (error || !data || !data.length) { showToast('삭제하지 못했어요' + (error ? ': ' + error.message : ''), true); return; }
+    await loadRebates();
+    autoFillRebate();
+    showToast('리베이트 기준을 삭제했습니다.');
+  }
+
+  /* ---------- 개통 기간 보기 (일별/주별/월별/전체) ---------- */
+  let actMode = 'month';
+  let actAnchor = new Date();
+
+  function pad2(n) { return String(n).padStart(2, '0'); }
+
+  function localDateStr(d = new Date()) {
+    return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+  }
+
+  function actRange() {
+    if (actMode === 'all') return null;
+    const d = new Date(actAnchor.getFullYear(), actAnchor.getMonth(), actAnchor.getDate());
+    if (actMode === 'day') {
+      const s = localDateStr(d);
+      return { start: s, end: s, label: `${s} (${'일월화수목금토'[d.getDay()]})` };
+    }
+    if (actMode === 'week') {
+      const start = new Date(d);
+      start.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+      const end = new Date(start);
+      end.setDate(start.getDate() + 6);
+      return { start: localDateStr(start), end: localDateStr(end), label: `${localDateStr(start)} ~ ${localDateStr(end)}` };
+    }
+    const first = new Date(d.getFullYear(), d.getMonth(), 1);
+    const last = new Date(d.getFullYear(), d.getMonth() + 1, 0);
+    return { start: localDateStr(first), end: localDateStr(last), label: `${d.getFullYear()}년 ${d.getMonth() + 1}월` };
+  }
+
+  function filteredActivations() {
+    const r = actRange();
+    return r ? activations.filter(a => a.date >= r.start && a.date <= r.end) : activations;
+  }
+
+  function setActMode(mode) {
+    actMode = mode;
+    closeActCalendar();
+    renderActivations();
+  }
+
+  let actCalView = new Date();
+
+  function toggleActCalendar(e) {
+    e.stopPropagation();
+    const popup = document.getElementById('act-calendar');
+    if (popup.classList.contains('show')) { closeActCalendar(); return; }
+    actCalView = new Date(actAnchor.getFullYear(), actAnchor.getMonth(), 1);
+    renderActCalendar();
+    popup.classList.add('show');
+  }
+
+  function closeActCalendar() {
+    const popup = document.getElementById('act-calendar');
+    if (popup) popup.classList.remove('show');
+  }
+
+  function changeActCalMonth(delta) {
+    actCalView = new Date(actCalView.getFullYear(), actCalView.getMonth() + delta, 1);
+    renderActCalendar();
+  }
+
+  function renderActCalendar() {
+    const y = actCalView.getFullYear();
+    const m = actCalView.getMonth();
+    const firstDay = new Date(y, m, 1).getDay();
+    const daysInMonth = new Date(y, m + 1, 0).getDate();
+    const range = actRange();
+    const anchorStr = localDateStr(actAnchor);
+    const today = localDateStr();
+    let cells = '';
+    for (let i = 0; i < firstDay; i++) cells += `<div class="cal-day empty"></div>`;
+    for (let d = 1; d <= daysInMonth; d++) {
+      const ds = `${y}-${pad2(m + 1)}-${pad2(d)}`;
+      const cls = ['cal-day'];
+      if (ds === today) cls.push('today');
+      if (ds === anchorStr) cls.push('selected');
+      else if (actMode === 'week' && range && ds >= range.start && ds <= range.end) cls.push('inrange');
+      cells += `<div class="${cls.join(' ')}" onclick="pickActDate('${ds}')">${d}</div>`;
+    }
+    document.getElementById('act-calendar').innerHTML = `
+      <div class="cal-head">
+        <button onclick="changeActCalMonth(-1)">‹</button>
+        <span>${y}년 ${m + 1}월</span>
+        <button onclick="changeActCalMonth(1)">›</button>
+      </div>
+      <div class="cal-grid">
+        ${['일', '월', '화', '수', '목', '금', '토'].map(w => `<div class="cal-dow">${w}</div>`).join('')}
+        ${cells}
+      </div>
+    `;
+  }
+
+  function pickActDate(ds) {
+    const [y, mo, d] = ds.split('-').map(Number);
+    actAnchor = new Date(y, mo - 1, d);
+    closeActCalendar();
+    renderActivations();
+  }
+
+  document.addEventListener('click', closeActCalendar);
+
+  function shiftAct(delta) {
+    const d = new Date(actAnchor.getFullYear(), actAnchor.getMonth(), actAnchor.getDate());
+    if (actMode === 'day') d.setDate(d.getDate() + delta);
+    else if (actMode === 'week') d.setDate(d.getDate() + delta * 7);
+    else if (actMode === 'month') { d.setDate(1); d.setMonth(d.getMonth() + delta); }
+    actAnchor = d;
+    renderActivations();
+  }
+
+  function resetActAnchor() {
+    actAnchor = new Date();
+    renderActivations();
+  }
+
+  function exportActivations() {
+    const list = filteredActivations();
+    if (list.length === 0) { showToast('다운로드할 개통 내역이 없습니다.', true); return; }
+    const r = actRange();
+    const rows = list.map(a => ({
+      '개통일': a.date,
+      '거래처': a.staff,
+      '고객명': a.customer,
+      '전화번호': formatPhone(a.phone),
+      '가입유형': a.type,
+      '모델': a.model,
+      '요금제': a.plan || '',
+      '공시지원금': a.publicSubsidy || 0,
+      '추가지원금': a.extraSubsidy || 0,
+      '받는 R/B': a.carrierRebate || 0,
+      '주는 R/B(리베이트)': a.rebate || 0,
+      '수익': marginOf(a) === null ? '' : marginOf(a),
+      '거래처 청구(추가지원금 초과분)': clawbackOf(a),
+      '메모': a.memo || ''
+    }));
+    const ws = XLSX.utils.json_to_sheet(rows);
+    ws['!cols'] = [{ wch: 12 }, { wch: 12 }, { wch: 10 }, { wch: 15 }, { wch: 10 }, { wch: 26 }, { wch: 18 }, { wch: 12 }, { wch: 12 }, { wch: 12 }, { wch: 16 }, { wch: 12 }, { wch: 28 }, { wch: 30 }];
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, '개통내역');
+
+    const byDealer = {};
+    list.forEach(a => {
+      const d = a.staff || '미지정';
+      byDealer[d] = byDealer[d] || { '거래처': d, '개통 건수': 0, '받는 R/B 합계': 0, '주는 R/B 합계': 0, '수익 합계': 0, '받는 R/B 미입력(건)': 0, '거래처 청구 합계': 0 };
+      byDealer[d]['개통 건수'] += 1;
+      byDealer[d]['받는 R/B 합계'] += a.carrierRebate || 0;
+      byDealer[d]['주는 R/B 합계'] += a.rebate || 0;
+      const m = marginOf(a);
+      if (m === null) byDealer[d]['받는 R/B 미입력(건)'] += 1; else byDealer[d]['수익 합계'] += m;
+      byDealer[d]['거래처 청구 합계'] += clawbackOf(a);
+    });
+    const summary = Object.values(byDealer).sort((x, y) => y['수익 합계'] - x['수익 합계']);
+    const sumOf = k => summary.reduce((s, r) => s + r[k], 0);
+    summary.push({
+      '거래처': '합계',
+      '개통 건수': sumOf('개통 건수'),
+      '받는 R/B 합계': sumOf('받는 R/B 합계'),
+      '주는 R/B 합계': sumOf('주는 R/B 합계'),
+      '수익 합계': sumOf('수익 합계'),
+      '받는 R/B 미입력(건)': sumOf('받는 R/B 미입력(건)'),
+      '거래처 청구 합계': sumOf('거래처 청구 합계')
+    });
+    const ws2 = XLSX.utils.json_to_sheet(summary);
+    ws2['!cols'] = [{ wch: 18 }, { wch: 12 }, { wch: 16 }, { wch: 16 }, { wch: 14 }, { wch: 20 }, { wch: 16 }];
+    XLSX.utils.book_append_sheet(wb, ws2, '거래처별 RB 수익');
+    const label = (r ? r.label : '전체').replace(/[\\/:*?"<>|]/g, '').replace(/\s+/g, '_');
+    XLSX.writeFile(wb, `BMT_개통_${label}.xlsx`);
+    showToast(`개통 ${list.length}건을 엑셀로 다운로드했습니다.`);
+  }
+
+  function renderActPeriodUI(count) {
+    document.querySelectorAll('#act-period .period-btn[data-mode]').forEach(b => b.classList.toggle('active', b.dataset.mode === actMode));
+    const r = actRange();
+    document.getElementById('act-nav').style.display = r ? 'flex' : 'none';
+    if (r) document.getElementById('act-label').textContent = '📅 ' + r.label;
+    const list = filteredActivations();
+    const give = list.reduce((s, a) => s + (a.rebate || 0), 0);
+    const get = list.reduce((s, a) => s + (a.carrierRebate || 0), 0);
+    const priced = list.filter(a => a.carrierRebate > 0);
+    const profit = priced.reduce((s, a) => s + (a.carrierRebate - (a.rebate || 0)), 0);
+    const missing = list.length - priced.length;
+    const claw = list.reduce((s, a) => s + clawbackOf(a), 0);
+    document.getElementById('act-count').textContent =
+      `총 ${count}건 · 받는 R/B ${won(get)} · 주는 R/B ${won(give)} · 수익 ${profit > 0 ? '+' : ''}${won(profit)}` +
+      (missing > 0 && list.length > 0 ? ` (받는 R/B 미입력 ${missing}건은 수익에서 제외)` : '') +
+      (claw > 0 ? ` · 거래처 청구 ${won(claw)}` : '');
+  }
+
+  function renderActivations() {
+    const body = document.getElementById('activation-body');
+    const list = filteredActivations();
+    renderActPeriodUI(list.length);
+    if (list.length === 0) {
+      body.innerHTML = `<tr><td colspan="13" class="empty">해당 기간의 개통 내역이 없습니다.</td></tr>`;
+      return;
+    }
+    body.innerHTML = list.map(a => { const i = activations.indexOf(a); return `
+      <tr>
+        <td>${a.date}</td>
+        <td>${esc(a.staff)}</td>
+        <td>${esc(a.customer)}</td>
+        <td>${formatPhone(a.phone)}</td>
+        <td>${esc(a.type)}</td>
+        <td>${esc(a.model)}</td>
+        <td>${esc(a.plan) || '-'}</td>
+        <td>
+          <div class="invoice-edit">
+            <input type="number" id="act-pub-${i}" value="${a.publicSubsidy || 0}" title="공시지원금" style="width:90px;">
+            <input type="number" id="act-ext-${i}" value="${a.extraSubsidy || 0}" title="추가지원금" style="width:90px;">
+            <button onclick="saveActivationSubsidy(${i})">저장</button>
+          </div>
+        </td>
+        <td>
+          <div class="invoice-edit">
+            <input type="number" id="act-crebate-${i}" value="${a.carrierRebate || 0}" title="받는 R/B (통신사→우리)" style="width:95px;">
+            <input type="number" id="act-rebate-${i}" value="${a.rebate || 0}" title="주는 R/B (거래처)" style="width:95px;">
+            <button onclick="saveActivationRebate(${i})">저장</button>
+          </div>
+        </td>
+        <td id="act-margin-cell-${i}">${marginCell(a)}</td>
+        <td id="act-claw-cell-${i}">${clawCell(a)}</td>
+        <td>
+          <div class="invoice-edit">
+            <input type="text" id="act-memo-${i}" value="${esc(a.memo)}" placeholder="메모 입력" style="width:170px;">
+            <button onclick="saveActivationMemo(${i})">저장</button>
+          </div>
+        </td>
+        <td><button class="btn-sm btn-reject" onclick="deleteActivation(${i})">삭제</button></td>
+      </tr>
+    `; }).join('');
+  }
+
+  async function saveActivationSubsidy(index) {
+    const pub = parseInt(document.getElementById('act-pub-' + index).value);
+    const ext = parseInt(document.getElementById('act-ext-' + index).value);
+    if (isNaN(pub) || isNaN(ext)) { showToast('공시지원금/추가지원금은 숫자로 입력해주세요.', true); return; }
+    const { data, error } = await supabaseClient
+      .from('activations').update({ public_subsidy: pub, extra_subsidy: ext }).eq('id', activations[index].id).select('id');
+    if (error || !data || !data.length) { showToast('지원금 저장에 실패했습니다' + (error ? ': ' + error.message : ''), true); return; }
+    activations[index].publicSubsidy = pub;
+    activations[index].extraSubsidy = ext;
+    document.getElementById('act-claw-cell-' + index).innerHTML = clawCell(activations[index]);
+    renderActPeriodUI(filteredActivations().length);
+    showToast(clawbackOf(activations[index]) > 0
+      ? `지원금이 저장되었습니다. 추가지원금이 주는 R/B보다 커서 ${won(clawbackOf(activations[index]))}을 거래처에 청구해야 해요.`
+      : '지원금이 저장되었습니다.', false, clawbackOf(activations[index]) > 0 ? 4500 : undefined);
+  }
+
+  async function saveActivationRebate(index) {
+    const val = parseInt(document.getElementById('act-rebate-' + index).value);
+    const cval = parseInt(document.getElementById('act-crebate-' + index).value);
+    if (isNaN(val) || isNaN(cval)) { showToast('R/B는 숫자로 입력해주세요.', true); return; }
+    const { data, error } = await supabaseClient
+      .from('activations').update({ rebate: val, carrier_rebate: cval }).eq('id', activations[index].id).select('id');
+    if (error || !data || !data.length) { showToast('R/B 저장에 실패했습니다' + (error ? ': ' + error.message : ''), true); return; }
+    activations[index].rebate = val;
+    activations[index].carrierRebate = cval;
+    document.getElementById('act-margin-cell-' + index).innerHTML = marginCell(activations[index]);
+    document.getElementById('act-claw-cell-' + index).innerHTML = clawCell(activations[index]);
+    renderActPeriodUI(filteredActivations().length);
+    showToast('R/B가 저장되었습니다. (기준표는 바뀌지 않아요)');
+  }
+
+  async function saveActivationMemo(index) {
+    const memo = document.getElementById('act-memo-' + index).value.trim();
+    const { error } = await supabaseClient
+      .from('activations').update({ memo }).eq('id', activations[index].id);
+    if (error) { showToast('메모 저장에 실패했습니다: ' + error.message, true); return; }
+    activations[index].memo = memo;
+    showToast('메모가 저장되었습니다.');
+  }
+
+  async function deleteActivation(index) {
+    const a = activations[index];
+    if (!confirm(`${a.customer}님 ${a.model} 개통 내역을 삭제할까요?\n삭제하면 되돌릴 수 없습니다.`)) return;
+    const { data: deleted, error } = await supabaseClient.from('activations').delete().eq('id', a.id).select('id');
+    if (error) { showToast('삭제에 실패했습니다: ' + error.message, true); return; }
+    if (!deleted || deleted.length === 0) {
+      showToast('삭제되지 않았어요. 권한 설정(add_activation_memo_delete.sql)을 먼저 실행했는지 확인해주세요.', true);
+      return;
+    }
+    await loadActivations();
+    showToast('개통 내역을 삭제했습니다.');
+  }
+
+  function toggleActivationForm() {
+    document.getElementById('activation-form').classList.toggle('show');
+  }
+
+  async function addActivation() {
+    const customer = document.getElementById('act-customer').value.trim();
+    const phone = document.getElementById('act-phone').value.trim();
+    const type = document.getElementById('act-type').value;
+    const model = document.getElementById('act-model').value.trim();
+    const plan = document.getElementById('act-plan').value.trim();
+    const memo = document.getElementById('act-memo').value.trim();
+    const dealer = document.getElementById('act-dealer').value.trim();
+    const rebateRaw = document.getElementById('act-rebate').value.trim();
+    const rebate = rebateRaw === '' ? 0 : parseInt(rebateRaw);
+    const carrierRule = findCarrierRebate(document.getElementById('act-model').value.trim(), document.getElementById('act-type').value);
+    const carrierRebate = carrierRule ? carrierRule.amount : 0;
+    const publicSubsidyRaw = document.getElementById('act-public-subsidy').value.trim();
+    const extraSubsidyRaw = document.getElementById('act-extra-subsidy').value.trim();
+    const publicSubsidy = publicSubsidyRaw === '' ? 0 : parseInt(publicSubsidyRaw);
+    const extraSubsidy = extraSubsidyRaw === '' ? 0 : parseInt(extraSubsidyRaw);
+
+    if (!dealer) { showToast('거래처(대리점)를 입력해주세요.', true); return; }
+    if (!customer) { showToast('고객명을 입력해주세요.', true); return; }
+    if (!phone) { showToast('전화번호를 입력해주세요.', true); return; }
+    if (!model) { showToast('개통 모델을 입력해주세요.', true); return; }
+    if (isNaN(rebate)) { showToast('R/B는 숫자로 입력해주세요.', true); return; }
+    if (isNaN(publicSubsidy) || isNaN(extraSubsidy)) { showToast('공시지원금/추가지원금은 숫자로 입력해주세요.', true); return; }
+
+    const { error } = await supabaseClient.from('activations').insert({
+      staff_id: currentUser.id,
+      staff_group: dealer,
+      activation_date: localDateStr(),
+      customer_name: customer, phone, join_type: type, model, plan, memo, rebate,
+      carrier_rebate: carrierRebate,
+      public_subsidy: publicSubsidy, extra_subsidy: extraSubsidy
+    });
+    if (error) { showToast('개통 등록에 실패했습니다: ' + error.message, true); return; }
+
+    const applied = findRebateMatch(dealer, model, type);
+    if (rebateRaw !== '' && !(applied && applied.rule.amount === rebate)) {
+      const { error: ruleError } = await supabaseClient.from('rebates').upsert({
+        dealer, model, model_key: modelKeyOf(model), join_type: type, amount: rebate,
+        updated_at: new Date().toISOString()
+      }, { onConflict: 'dealer,model_key,join_type' });
+      if (ruleError) showToast('개통은 등록됐지만 리베이트 기준 저장에 실패했어요: ' + ruleError.message, true);
+      else await loadRebates();
+    }
+
+    actAnchor = new Date();
+    await loadActivations();
+    rebateTouched = false;
+    publicTouched = false;
+    document.getElementById('act-dealer').value = '';
+    document.getElementById('act-rebate').value = '';
+    document.getElementById('act-public-subsidy').value = '';
+    document.getElementById('act-extra-subsidy').value = '';
+    document.getElementById('act-rebate-hint').textContent = '';
+    document.getElementById('act-serial').value = '';
+    document.getElementById('act-lookup-result').textContent = '';
+    document.getElementById('act-lookup-result').className = '';
+    document.getElementById('act-customer').value = '';
+    document.getElementById('act-phone').value = '';
+    document.getElementById('act-type').value = '기변';
+    document.getElementById('act-model').value = '';
+    document.getElementById('act-plan').value = '';
+    document.getElementById('act-memo').value = '';
+    showToast(`${customer}님 ${model} 개통이 등록되었습니다.`);
+  }
+
+  let orderFilter = 'today';
+  let orderFilterDate = todayStr();
+  let calView = new Date();
+
+  function todayStr() {
+    return localDateStr();
+  }
+
+  function setDateFilter(mode, dateStr) {
+    orderFilter = mode;
+    if (mode === 'custom' && dateStr) orderFilterDate = dateStr;
+    document.querySelectorAll('.filter-btn:not(#calendar-toggle)').forEach(b => b.classList.toggle('active', b.dataset.filter === mode));
+    document.getElementById('calendar-toggle').classList.toggle('active', mode === 'custom');
+    document.getElementById('calendar-toggle').textContent = mode === 'custom' ? '📅 ' + dateStr : '📅 날짜 선택';
+    closeCalendar();
+    renderOrders();
+  }
+
+  function toggleCalendar() {
+    const popup = document.getElementById('calendar-popup');
+    if (popup.classList.contains('show')) { closeCalendar(); return; }
+    calView = new Date();
+    renderCalendar();
+    popup.classList.add('show');
+  }
+
+  function closeCalendar() {
+    document.getElementById('calendar-popup').classList.remove('show');
+  }
+
+  function changeCalMonth(delta) {
+    calView.setMonth(calView.getMonth() + delta);
+    renderCalendar();
+  }
+
+  function renderCalendar() {
+    const popup = document.getElementById('calendar-popup');
+    const year = calView.getFullYear();
+    const month = calView.getMonth();
+    const firstDay = new Date(year, month, 1).getDay();
+    const daysInMonth = new Date(year, month + 1, 0).getDate();
+    const dows = ['일','월','화','수','목','금','토'];
+
+    let cells = '';
+    for (let i = 0; i < firstDay; i++) cells += `<div class="cal-day empty"></div>`;
+    for (let d = 1; d <= daysInMonth; d++) {
+      const dateStr = `${year}-${String(month+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+      const isToday = dateStr === todayStr();
+      const isSelected = orderFilter === 'custom' && dateStr === orderFilterDate;
+      cells += `<div class="cal-day${isToday ? ' today' : ''}${isSelected ? ' selected' : ''}" onclick="setDateFilter('custom', '${dateStr}')">${d}</div>`;
+    }
+
+    popup.innerHTML = `
+      <div class="cal-head">
+        <button onclick="changeCalMonth(-1)">‹</button>
+        <span>${year}년 ${month + 1}월</span>
+        <button onclick="changeCalMonth(1)">›</button>
+      </div>
+      <div class="cal-grid">
+        ${dows.map(d => `<div class="cal-dow">${d}</div>`).join('')}
+        ${cells}
+      </div>
+    `;
+  }
+
+  document.addEventListener('click', function(e) {
+    const wrap = document.querySelector('.calendar-wrap');
+    if (wrap && !wrap.contains(e.target)) closeCalendar();
+  });
+
+  /* ---------- 주문 승인 ---------- */
+  function renderOrders() {
+    const body = document.getElementById('orders-body');
+    let list = orders;
+    const now = new Date();
+    if (orderFilter === 'today') {
+      list = orders.filter(o => o.date === todayStr());
+    } else if (orderFilter === 'month') {
+      const ym = todayStr().slice(0, 7);
+      list = orders.filter(o => o.date.slice(0, 7) === ym);
+    } else if (orderFilter === 'lastmonth') {
+      const lm = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+      const ym = `${lm.getFullYear()}-${pad2(lm.getMonth() + 1)}`;
+      list = orders.filter(o => o.date.slice(0, 7) === ym);
+    } else if (orderFilter === 'custom') {
+      list = orders.filter(o => o.date === orderFilterDate);
+    }
+    if (list.length === 0) {
+      const msg = '해당 기간의 주문이 없습니다.';
+      body.innerHTML = `<tr><td colspan="12" class="empty">${msg}</td></tr>`;
+      return;
+    }
+    body.innerHTML = list.map((o) => {
+      const i = orders.indexOf(o);
+      const badgeClass = o.status === '배정완료' ? 'badge-ok' : 'badge-wait';
+      const isPending = o.status === '대기' || o.status === '승인대기';
+      const statusText = isPending ? '접수완료' : o.status;
+      const multi = o.qty > 1;
+      const lines = v => esc(v || '').split(/[\s,]+/).filter(Boolean).join('<br>') || '-';
+      let usim;
+      if (!o.usim) {
+        usim = '<span style="color:var(--ink-soft)">-</span>';
+      } else if (isPending) {
+        const usimField = multi
+          ? `<textarea id="usim-${i}" rows="${Math.min(o.qty, 5)}" placeholder="유심번호 (한 줄에 하나씩)" class="serial-input" style="margin-top:6px;">${esc((o.usimNo || '').split(/[\s,]+/).filter(Boolean).join('\n'))}</textarea>`
+          : `<input type="text" id="usim-${i}" value="${esc(o.usimNo)}" placeholder="유심번호" class="serial-input" style="margin-top:6px;">`;
+        usim = `<span class="badge badge-ok">동봉</span>${usimField}`;
+      } else {
+        usim = `<span class="badge badge-ok">동봉</span><div style="font-size:12.5px; margin-top:4px;">${lines(o.usimNo)}</div>`;
+      }
+      const serialCell = isPending
+        ? (multi
+            ? `<textarea id="serial-${i}" rows="${Math.min(o.qty, 5)}" placeholder="일련번호 ${o.qty}개 (한 줄에 하나씩)" class="serial-input">${esc((o.serial || '').split(/[\s,]+/).filter(Boolean).join('\n'))}</textarea>`
+            : `<input type="text" id="serial-${i}" value="${esc(o.serial)}" placeholder="IMEI/일련번호" class="serial-input">`)
+        : `${lines(o.serial)}`;
+      const actions = isPending
+        ? `<button class="btn-sm btn-approve" onclick="assignOrder(${i})">배정완료</button>`
+        : `<span style="color:var(--ink-soft); font-size:12px;">처리완료</span>`;
+      const invoiceCell = `<div class="invoice-edit">
+             <select id="carrier-${i}">
+               <option value="우체국" ${(o.carrier || '우체국') === '우체국' ? 'selected' : ''}>우체국</option>
+               <option value="로젠택배" ${o.carrier === '로젠택배' ? 'selected' : ''}>로젠택배</option>
+               <option value="CJ대한통운" ${o.carrier === 'CJ대한통운' ? 'selected' : ''}>CJ대한통운</option>
+             </select>
+             <input type="text" id="invoice-${i}" value="${o.invoice || ''}" placeholder="송장번호">
+             <button onclick="saveDelivery(${i})">저장</button>
+           </div>`;
+      return `
+        <tr class="${o.adminRead ? '' : 'row-unread'}">
+          <td>${o.date}${o.adminRead ? '' : `<span class="new-pill" title="클릭하면 읽음 처리" onclick="markRead(${o.id})">NEW</span>`}</td>
+          <td>${o.staff}</td>
+          <td>${o.customer}</td>
+          <td>${formatPhone(o.phone)}</td>
+          <td>${o.model}</td>
+          <td>${o.color}</td>
+          <td><b>${o.qty}</b>대${o.reservation && isPending ? '<span class="res-pill" title="접수 당시 재고가 없어 예약으로 들어온 주문 (입고 후 배정)">예약</span>' : ''}</td>
+          <td>${invoiceCell}</td>
+          <td>${serialCell}</td>
+          <td>${usim}</td>
+          <td><span class="badge ${badgeClass}">${statusText}</span></td>
+          <td>${actions}</td>
+        </tr>
+      `;
+    }).join('');
+  }
+
+  async function assignOrder(index) {
+    const order = orders[index];
+    const input = document.getElementById('serial-' + index);
+    const serials = input.value.split(/[\s,]+/).filter(Boolean);
+    if (!serials.length) { showToast('단말기 일련번호를 입력해주세요.', true); return; }
+    if (new Set(serials).size !== serials.length) { showToast('같은 일련번호가 중복으로 입력되어 있어요.', true); return; }
+    if (serials.length !== order.qty) {
+      showToast(`수량이 ${order.qty}대라서 일련번호가 ${order.qty}개 필요해요. (현재 ${serials.length}개)`, true);
+      return;
+    }
+    const usimInput = document.getElementById('usim-' + index);
+    const update = { serial_no: serials.join(', '), status: '배정완료' };
+    if (usimInput) update.usim_no = usimInput.value.split(/[\s,]+/).filter(Boolean).join(', ');
+    const { error } = await supabaseClient
+      .from('orders').update(update).eq('id', orders[index].id);
+    if (error) { showToast('배정 처리에 실패했습니다: ' + error.message, true); return; }
+    await loadOrders();
+    showToast('배정 완료 처리되었습니다.');
+  }
+
+  async function saveDelivery(index) {
+    const carrierSel = document.getElementById('carrier-' + index);
+    const input = document.getElementById('invoice-' + index);
+    const val = input.value.trim();
+    if (!val) { showToast('송장번호를 입력해주세요.', true); return; }
+    const { error } = await supabaseClient
+      .from('orders').update({ carrier: carrierSel.value, invoice_no: val }).eq('id', orders[index].id);
+    if (error) { showToast('송장 저장에 실패했습니다: ' + error.message, true); return; }
+    orders[index].carrier = carrierSel.value;
+    orders[index].invoice = val;
+    showToast(`${carrierSel.value} 송장번호가 저장되었습니다.`);
+  }
+
+  function exportOrders() {
+    if (orders.length === 0) { showToast('다운로드할 주문 내역이 없습니다.', true); return; }
+    const rows = orders.map(o => {
+      const deliveryInfo = o.method === '택배'
+        ? `${o.carrier || '우체국'} / ${o.invoice || '미기재'}`
+        : o.method;
+      return {
+        '날짜': o.date,
+        '거래처': o.staff,
+        '고객명': o.customer,
+        '번호': formatPhone(o.phone),
+        '모델및색상': `${o.model} (${o.color})`,
+        '수량': o.qty,
+        '택배사및송장번호': deliveryInfo
+      };
+    });
+    const ws = XLSX.utils.json_to_sheet(rows);
+    ws['!cols'] = [{wch:12},{wch:10},{wch:10},{wch:15},{wch:26},{wch:8},{wch:24}];
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, '전체주문');
+    const today = new Date().toISOString().slice(0, 10);
+    XLSX.writeFile(wb, `BMT_전체주문_${today}.xlsx`);
+    showToast('엑셀 파일이 다운로드되었습니다.');
+  }
+
+  /* ---------- 재고 관리 ---------- */
+  function renderStock() {
+    const body = document.getElementById('stock-body');
+    body.innerHTML = products.map((p, i) => `
+      <tr>
+        <td>${p.brand}</td>
+        <td>${p.name}</td>
+        <td><span class="swatch"><span class="dot" style="background:${p.colorHex || '#ccc'}"></span>${p.color}</span></td>
+        <td style="font-size:12px; color:var(--ink-soft);">${p.model_code || guessModelCode(p.name) || '-'}</td>
+        <td>${p.price.toLocaleString()}원</td>
+        <td style="white-space:nowrap;">
+          <div class="sub-edit" title="같은 모델·같은 용량의 모든 색상에 한 번에 저장돼요">
+            <label>기변<input type="text" inputmode="numeric" id="sub-change-${i}" value="${(p.subsidy_amount || 0).toLocaleString()}" onkeydown="if (event.key === 'Enter') saveSubsidy(${i})"></label>
+            <label>번이<input type="text" inputmode="numeric" id="sub-mnp-${i}" value="${p.subsidy_mnp == null ? '' : p.subsidy_mnp.toLocaleString()}" placeholder="기변과 같음" onkeydown="if (event.key === 'Enter') saveSubsidy(${i})"></label>
+            <label class="base">추가지원금<input type="text" inputmode="numeric" id="sub-base-${i}" value="${p.base_discount == null ? '' : p.base_discount.toLocaleString()}" placeholder="450,000" onkeydown="if (event.key === 'Enter') saveSubsidy(${i})"></label>
+            <button onclick="saveSubsidy(${i})">저장</button>
+          </div>
+        </td>
+        <td class="${p.qty >= 0 && p.qty < 3 ? 'qty-low' : ''}">${p.qty < 0 ? `<span style="color:#b45309; font-weight:700;">예약 ${-p.qty}대</span>` : p.qty === 0 ? '품절' : p.qty + '개'}</td>
+        <td>
+          <div class="qty-edit">
+            <input type="number" id="edit-qty-${i}" value="${p.qty}" title="수량 (마이너스는 예약 대기)">
+            <button onclick="updateQty(${i})">저장</button>
+          </div>
+        </td>
+        <td style="white-space:nowrap;">
+          ${p.image_url ? `<img src="${esc(p.image_url)}" alt="" style="width:34px; height:34px; object-fit:contain; vertical-align:middle; margin-right:6px; border:1px solid var(--line); border-radius:6px; background:#fff;">` : ''}
+          <button class="btn-sm btn-approve" onclick="editProductImage(${i})" title="온라인샵에 보이는 이미지 주소">${p.image_url ? '변경' : '추가'}</button>
+        </td>
+        <td style="white-space:nowrap;">
+          <button class="shop-toggle ${p.shop_visible === false ? '' : 'on'}" onclick="toggleShopVisible(${i})"
+            title="${p.shop_visible === false ? '온라인샵에서 숨겨져 있어요. 누르면 다시 보여요.' : '온라인샵에 보이는 중이에요. 누르면 숨겨요.'}">
+            <span class="knob"></span>${p.shop_visible === false ? '숨김' : '노출'}
+          </button>
+        </td>
+        <td style="white-space:nowrap;">
+          <button class="btn-sm btn-reject" onclick="deleteModel(${i})" title="같은 모델의 모든 색상 삭제">모델 삭제</button>
+        </td>
+      </tr>
+    `).join('');
+  }
+
+  async function removeProducts(rows, title) {
+    const totalQty = rows.reduce((s, p) => s + Math.max(p.qty, 0), 0);
+    const reserved = rows.reduce((s, p) => s + Math.max(-p.qty, 0), 0);
+    const lines = rows.map(p => `· ${p.color} (${stockText(p.qty)})`).join('\n');
+    let msg = `${title}\n\n${lines}\n\n삭제하면 판매자 화면에서 바로 사라지고, 이 품목의 입고(일련번호) 기록도 함께 삭제돼요.\n이미 접수된 주문 내역은 그대로 남아요.\n\n되돌릴 수 없어요. 삭제할까요?`;
+    if (reserved > 0) msg = `⚠ 예약 대기 ${reserved}대가 걸려 있어요! 접수된 예약 주문을 먼저 확인하세요.\n\n` + msg;
+    if (totalQty > 0) msg = `⚠ 재고가 ${totalQty}대 남아 있어요!\n\n` + msg;
+    if (!confirm(msg)) return;
+
+    const { data, error } = await supabaseClient.from('products').delete().in('id', rows.map(p => p.id)).select('id');
+    if (error) { showToast('삭제에 실패했습니다: ' + error.message, true); return; }
+    if (!data || data.length === 0) {
+      showToast('삭제되지 않았어요. 삭제 권한 설정(add_product_delete.sql)을 먼저 실행했는지 확인해주세요.', true);
+      return;
+    }
+    await loadStock();
+    await loadInboundLog();
+    showToast(`${title} 삭제 완료 (${data.length}개)`);
+  }
+
+  function deleteModel(index) {
+    const p = products[index];
+    const rows = products.filter(x => x.brand === p.brand && x.name === p.name);
+    return removeProducts(rows, `${p.brand} ${p.name} 모델 전체`);
+  }
+
+  async function updateQty(index) {
+    const qtyInput = document.getElementById('edit-qty-' + index);
+    const val = parseInt(qtyInput.value);
+    if (isNaN(val)) { showToast('올바른 수량을 입력해주세요.', true); return; }
+    const { error } = await supabaseClient
+      .from('products').update({ qty: val }).eq('id', products[index].id);
+    if (error) { showToast('재고 수정에 실패했습니다: ' + error.message, true); return; }
+    const productName = products[index].name;
+    await loadStock();
+    showToast(`${productName} 재고가 수정되었습니다.`);
+  }
+
+  // 공시지원금: 같은 모델·같은 용량(품목명 같은 것)의 모든 색상에 한 번에 입력
+  // 기기변경 = subsidy_amount, 번호이동(신규 포함) = subsidy_mnp (비우면 null = 기변과 같음)
+  const parseWon = s => {
+    const t = String(s).replace(/[,\s원]/g, '');
+    const m = t.match(/^(\d+(?:\.\d+)?)만$/);
+    return m ? Math.round(parseFloat(m[1]) * 10000) : (/^\d+$/.test(t) ? parseInt(t, 10) : NaN);
+  };
+  // 표에서 바로 입력한 기변·번이 공시를 같은 모델·같은 용량의 모든 색상에 저장 (번이 비우면 기변과 같음)
+  async function saveSubsidy(index) {
+    const p = products[index];
+    const change = parseWon(document.getElementById('sub-change-' + index).value || '0');
+    const mnpRaw = document.getElementById('sub-mnp-' + index).value.trim();
+    const mnp = mnpRaw === '' ? null : parseWon(mnpRaw);
+    const baseRaw = document.getElementById('sub-base-' + index).value.trim();
+    const base = baseRaw === '' ? null : parseWon(baseRaw);   // 비우면 온라인샵 기본값(450,000원)
+    if (isNaN(change) || change < 0) { showToast('기변 공통지원금을 숫자로 입력해주세요.', true); return; }
+    if (mnp !== null && (isNaN(mnp) || mnp < 0)) { showToast('번이 공통지원금을 숫자로 입력해주세요.', true); return; }
+    if (base !== null && (isNaN(base) || base < 0)) { showToast('추가지원금을 숫자로 입력해주세요.', true); return; }
+    const rows = products.filter(x => x.brand === p.brand && x.name === p.name);
+    const { data, error } = await supabaseClient
+      .from('products').update({ subsidy_amount: change, subsidy_mnp: mnp, base_discount: base }).in('id', rows.map(x => x.id)).select('id');
+    if (error) {
+      showToast(/base_discount/.test(error.message) ? '추가지원금 칸이 없어요. add_base_discount.sql 을 먼저 실행해주세요.' : /subsidy_mnp/.test(error.message) ? '번호이동 칸이 없어요. add_subsidy_mnp.sql 을 먼저 실행해주세요.' : '지원금 저장에 실패했습니다: ' + error.message, true);
+      return;
+    }
+    if (!data || data.length === 0) { showToast('저장되지 않았어요. 관리자 권한을 확인해주세요.', true); return; }
+    await loadStock();
+    showToast(`${p.name} 공통지원금 저장: 기변 ${change.toLocaleString()}원 / 번이 ${mnp === null ? '기변과 같음' : mnp.toLocaleString() + '원'} / 추가지원금 ${base === null ? '450,000원(기본)' : base.toLocaleString() + '원'} (${data.length}개 색상)`);
+  }
+
+  // 온라인샵 노출 켜기/끄기 (이 품목 하나만. 직원 페이지에는 영향 없음)
+  async function toggleShopVisible(index) {
+    const p = products[index];
+    const next = p.shop_visible === false;
+    const { error } = await supabaseClient.from('products').update({ shop_visible: next }).eq('id', p.id);
+    if (error) { showToast('노출 변경에 실패했습니다. add_shop_visible.sql 을 먼저 실행했는지 확인해주세요.', true); return; }
+    p.shop_visible = next;
+    renderStock();
+    showToast(`${p.name} · ${p.color} 온라인샵 ${next ? '노출' : '숨김'}으로 바꿨어요.`);
+  }
+
+  // 온라인샵 이미지: 같은 모델(용량만 다른 것 포함) + 같은 색상에 한 번에 적용
+  async function editProductImage(index) {
+    const p = products[index];
+    const input = prompt(`${p.name} · ${p.color}\n온라인샵에 보일 이미지 주소(https://...)를 붙여넣어주세요.\n비우고 확인하면 이미지를 지워요.`, p.image_url || '');
+    if (input === null) return;
+    const url = input.trim();
+    if (url && !/^https:\/\/\S+$/.test(url)) { showToast('https:// 로 시작하는 이미지 주소를 넣어주세요.', true); return; }
+    const baseOf = n => String(n).replace(/\s*\(?\s*\d+\s*(GB|TB)\s*\)?\s*$/i, '').trim();
+    const ids = products.filter(x => x.brand === p.brand && baseOf(x.name) === baseOf(p.name) && x.color === p.color).map(x => x.id);
+    const { error } = await supabaseClient.from('products').update({ image_url: url }).in('id', ids);
+    if (error) { showToast('이미지 저장에 실패했습니다. add_product_images.sql 을 먼저 실행했는지 확인해주세요.', true); return; }
+    await loadStock();
+    showToast(url ? `${baseOf(p.name)} ${p.color} 이미지를 저장했어요 (${ids.length}개 품목).` : '이미지를 지웠어요.');
+  }
+
+  function toggleAddForm() {
+    const form = document.getElementById('add-form');
+    form.classList.toggle('show');
+    if (form.classList.contains('show')) {
+      const isNew = document.getElementById('reg-product').value === 'new';
+      document.getElementById(isNew ? 'new-name' : 'reg-serial').focus();
+    }
+  }
+
+  /* ---------- 정산 관리 (거래처 선택 → 월 정산) ---------- */
+  const STL_ALL = '__all__';
+  const STL_RB = '__rb__';
+  let stlMonth = localDateStr().slice(0, 7);
+  let stlView = null;            // null: 목록 / STL_ALL: 전체 정산 / STL_RB: R/B 기준 관리 / 그 외: 거래처명
+  let stlNames = [];
+  let settlements = [];
+
+  // 건별 정산액 = 주는 R/B - 추가지원금 (양수: 거래처에 지급, 음수: 거래처에서 회수)
+  const netOf = a => (a.rebate || 0) - (a.extraSubsidy || 0);
+  const netText = n => (n < 0 ? `회수 ${won(-n)}` : `지급 ${won(n)}`);
+  const netColor = n => (n < 0 ? 'var(--danger)' : 'var(--ink)');
+  const profitHtml = (profit, priced) => priced > 0
+    ? `<b style="color:${profit < 0 ? 'var(--danger)' : 'var(--ok)'}">${profit > 0 ? '+' : ''}${won(profit)}</b>`
+    : '-';
+
+  async function loadSettlements() {
+    const { data, error } = await supabaseClient.from('settlements').select('*');
+    settlements = error ? [] : (data || []);
+    renderSettlement();
+  }
+
+  function stlGroups() {
+    const map = new Map();
+    activations.filter(a => String(a.date).slice(0, 7) === stlMonth).forEach(a => {
+      const d = a.staff || '미지정';
+      if (!map.has(d)) map.set(d, { dealer: d, rows: [], count: 0, give: 0, extra: 0, net: 0, get: 0, profit: 0, missing: 0 });
+      const g = map.get(d);
+      g.rows.push(a);
+      g.count += 1;
+      g.give += a.rebate || 0;
+      g.extra += a.extraSubsidy || 0;
+      g.net += netOf(a);
+      g.get += a.carrierRebate || 0;
+      const m = marginOf(a);
+      if (m === null) g.missing += 1; else g.profit += m;
+    });
+    return [...map.values()].sort((x, y) => x.dealer.localeCompare(y.dealer));
+  }
+
+  const findSettlement = dealer => settlements.find(s => s.dealer === dealer && s.period === stlMonth);
+
+  function stlDealerNames() {
+    const names = new Set();
+    accounts.forEach(a => { if (a.group && a.group !== '미지정') names.add(a.group); });
+    rebates.forEach(r => { if (r.dealer && r.dealer !== DEFAULT_DEALER && r.dealer !== '미지정') names.add(r.dealer); });
+    activations.forEach(a => { if (a.staff) names.add(a.staff); });
+    return [...names].sort((x, y) => x.localeCompare(y));
+  }
+
+  function openStlView(i) {
+    stlView = (i === STL_ALL || i === STL_RB) ? i : stlNames[i];
+    renderSettlement();
+  }
+
+  function openStlDealerByName(name) {
+    stlView = name;
+    renderSettlement();
+  }
+
+  function closeStlView() {
+    stlView = null;
+    renderSettlement();
+  }
+
+  function shiftStlMonth(delta) {
+    const [y, m] = stlMonth.split('-').map(Number);
+    const d = new Date(y, m - 1 + delta, 1);
+    stlMonth = `${d.getFullYear()}-${pad2(d.getMonth() + 1)}`;
+    renderSettlement();
+  }
+
+  function resetStlMonth() {
+    stlMonth = localDateStr().slice(0, 7);
+    renderSettlement();
+  }
+
+  function renderSettlement() {
+    const home = document.getElementById('stl-home');
+    const view = document.getElementById('stl-view');
+    const rb = document.getElementById('stl-rb');
+    if (!home || !view || !rb) return;
+
+    rb.style.display = stlView === STL_RB ? 'block' : 'none';
+    if (stlView === STL_RB) {
+      home.style.display = 'none';
+      view.style.display = 'none';
+      renderRebatePanel();
+      renderCarrierPanel();
+      return;
+    }
+
+    if (stlView === null) {
+      home.style.display = 'block';
+      view.style.display = 'none';
+      stlNames = stlDealerNames();
+      document.getElementById('stl-tiles').innerHTML =
+        `<button class="stl-tile all" onclick="openStlView('${STL_ALL}')">📊 전체 정산<span>모든 거래처 한눈에</span></button>` +
+        `<button class="stl-tile rb" onclick="openStlView('${STL_RB}')">💰 R/B 기준 관리<span>받는 / 주는 리베이트 세팅</span></button>` +
+        stlNames.map((n, i) => `<button class="stl-tile" onclick="openStlView(${i})">${esc(n)}<span>정산 보기 ›</span></button>`).join('');
+      return;
+    }
+
+    home.style.display = 'none';
+    view.style.display = 'block';
+    const [y, m] = stlMonth.split('-').map(Number);
+    document.getElementById('stl-label').textContent = `${y}년 ${m}월`;
+    const groups = stlGroups();
+    if (stlView === STL_ALL) renderStlAll(groups, y, m); else renderStlDealer(groups.find(g => g.dealer === stlView), y, m);
+  }
+
+  function stlCards(items) {
+    document.getElementById('stl-cards').innerHTML = items.map(c =>
+      `<div class="stl-card"><div class="k">${c.k}</div><div class="v"${c.color ? ` style="color:${c.color}"` : ''}>${c.v}</div>${c.sub ? `<div class="k">${c.sub}</div>` : ''}</div>`).join('');
+  }
+
+  function renderStlAll(groups, y, m) {
+    document.getElementById('stl-title').textContent = '전체 정산';
+    document.getElementById('stl-actions').style.display = 'none';
+    document.getElementById('stl-hint').innerHTML =
+      '<b>정산액 = 주는 R/B − 추가지원금</b> (거래처별 월 합계). 양수면 거래처에 <b>지급</b>, 음수면 거래처에서 <b>회수</b>할 돈이에요. 거래처 이름을 누르면 그 거래처 정산으로 들어가요.';
+    const sum = k => groups.reduce((s, g) => s + g[k], 0);
+    const priced = sum('count') - sum('missing');
+    stlCards([
+      { k: '총 개통', v: `${sum('count')}건 · 거래처 ${groups.length}곳` },
+      { k: '거래처 정산 합계', v: netText(sum('net')), color: netColor(sum('net')) },
+      { k: '우리 수익 (받는 − 주는 R/B)', v: priced > 0 ? `${sum('profit') > 0 ? '+' : ''}${won(sum('profit'))}` : '-', color: sum('profit') < 0 ? 'var(--danger)' : 'var(--ok)', sub: sum('missing') ? `받는 R/B 미입력 ${sum('missing')}건 제외` : '' }
+    ]);
+    document.getElementById('stl-head').innerHTML =
+      '<tr><th>거래처</th><th>개통</th><th>주는 R/B</th><th>추가지원금</th><th>정산액</th><th>받는 R/B</th><th>수익</th><th>정산 상태</th></tr>';
+    const body = document.getElementById('stl-body');
+    if (!groups.length) { body.innerHTML = `<tr><td colspan="8" class="empty">${y}년 ${m}월 개통 내역이 없습니다.</td></tr>`; return; }
+    body.innerHTML = groups.map(g => {
+      const rec = findSettlement(g.dealer);
+      const status = rec
+        ? `<span class="badge badge-ok">정산완료</span>${rec.amount !== g.net ? `<div class="res-pill" style="margin:4px 0 0;">금액 변경</div>` : ''}`
+        : '<span style="color:var(--ink-soft)">미정산</span>';
+      return `
+        <tr>
+          <td><span class="stl-dealer" data-name="${esc(g.dealer)}" onclick="openStlDealerByName(this.dataset.name)">${esc(g.dealer)} ›</span></td>
+          <td>${g.count}건</td>
+          <td>${won(g.give)}</td>
+          <td>${won(g.extra)}</td>
+          <td style="color:${netColor(g.net)}; font-weight:700;">${netText(g.net)}</td>
+          <td>${g.get > 0 ? won(g.get) : '-'}</td>
+          <td>${profitHtml(g.profit, g.count - g.missing)}${g.missing ? `<div class="res-pill" style="margin:4px 0 0;">미입력 ${g.missing}건</div>` : ''}</td>
+          <td>${status}</td>
+        </tr>`;
+    }).join('') + `
+        <tr style="font-weight:700; background:var(--bg);">
+          <td>합계</td><td>${sum('count')}건</td><td>${won(sum('give'))}</td><td>${won(sum('extra'))}</td>
+          <td style="color:${netColor(sum('net'))}">${netText(sum('net'))}</td><td>${sum('get') > 0 ? won(sum('get')) : '-'}</td>
+          <td>${profitHtml(sum('profit'), priced)}</td><td></td>
+        </tr>`;
+  }
+
+  function renderStlDealer(g, y, m) {
+    const dealer = stlView;
+    g = g || { dealer, rows: [], count: 0, give: 0, extra: 0, net: 0, get: 0, profit: 0, missing: 0 };
+    document.getElementById('stl-title').textContent = `${dealer} 정산`;
+    document.getElementById('stl-hint').innerHTML =
+      '<b>정산액 = 주는 R/B − 추가지원금</b>. 양수면 거래처에 <b>지급</b>, 음수면 거래처에서 <b>회수</b>할 돈이에요. 우리 수익은 <b>받는 R/B − 주는 R/B</b>예요.';
+    const priced = g.count - g.missing;
+    stlCards([
+      { k: '개통', v: `${g.count}건` },
+      { k: '정산액 (주는 R/B − 추가지원금)', v: g.count ? netText(g.net) : '-', color: netColor(g.net), sub: g.count ? `주는 R/B ${won(g.give)} − 추가지원금 ${won(g.extra)}` : '' },
+      { k: '우리 수익 (받는 − 주는 R/B)', v: priced > 0 ? `${g.profit > 0 ? '+' : ''}${won(g.profit)}` : '-', color: g.profit < 0 ? 'var(--danger)' : 'var(--ok)', sub: g.missing ? `받는 R/B 미입력 ${g.missing}건 제외` : '' }
+    ]);
+
+    const actions = document.getElementById('stl-actions');
+    const rec = findSettlement(dealer);
+    if (!g.count && !rec) {
+      actions.style.display = 'none';
+    } else {
+      actions.style.display = 'flex';
+      actions.innerHTML = rec
+        ? `<span class="badge badge-ok">정산완료</span>
+           <span style="font-size:12.5px; color:var(--ink-soft);">정산 시 ${netText(rec.amount)} · ${new Date(rec.settled_at).toLocaleDateString('ko-KR')}</span>
+           ${rec.amount !== g.net ? `<span class="res-pill" style="margin:0;" title="정산 완료 처리한 뒤에 개통/지원금이 바뀌었어요">금액 변경 (현재 ${netText(g.net)})</span>` : ''}
+           <button class="btn-sm btn-reject" onclick="unsettleDealer()">정산취소</button>`
+        : `<span style="color:var(--ink-soft); font-size:12.5px;">미정산</span>
+           <button class="btn-sm btn-approve" onclick="settleDealer()">정산완료 처리</button>`;
+    }
+
+    document.getElementById('stl-head').innerHTML =
+      '<tr><th>개통일</th><th>고객명</th><th>모델</th><th>유형</th><th>주는 R/B</th><th>추가지원금</th><th>건별 정산</th><th>받는 R/B</th><th>수익</th></tr>';
+    const body = document.getElementById('stl-body');
+    if (!g.rows.length) { body.innerHTML = `<tr><td colspan="9" class="empty">${y}년 ${m}월 개통 내역이 없습니다.</td></tr>`; return; }
+    body.innerHTML = g.rows.map(a => `
+      <tr>
+        <td>${a.date}</td><td>${esc(a.customer)}</td><td>${esc(a.model)}</td><td>${esc(a.type)}</td>
+        <td>${won(a.rebate || 0)}</td><td>${won(a.extraSubsidy || 0)}</td>
+        <td style="color:${netColor(netOf(a))}; font-weight:700;">${netText(netOf(a))}</td>
+        <td>${a.carrierRebate > 0 ? won(a.carrierRebate) : '-'}</td><td>${marginCell(a)}</td>
+      </tr>`).join('');
+  }
+
+  async function settleDealer() {
+    const dealer = stlView;
+    const g = stlGroups().find(x => x.dealer === dealer);
+    if (!g) { showToast('이 달 개통 내역이 없어서 정산할 수 없어요.', true); return; }
+    if (!confirm(`${dealer}의 ${stlMonth} 정산을 완료 처리할까요?\n\n${netText(g.net)}  (주는 R/B ${won(g.give)} − 추가지원금 ${won(g.extra)})`)) return;
+    const { error } = await supabaseClient.from('settlements').upsert({
+      dealer, period: stlMonth, amount: g.net, status: '정산완료', settled_at: new Date().toISOString()
+    }, { onConflict: 'dealer,period' });
+    if (error) { showToast('정산 처리에 실패했습니다: ' + error.message + ' (add_settlements.sql 실행 여부를 확인해주세요)', true); return; }
+    await loadSettlements();
+    showToast(`${dealer} ${stlMonth} 정산을 완료 처리했습니다.`);
+  }
+
+  async function unsettleDealer() {
+    const dealer = stlView;
+    if (!confirm(`${dealer}의 ${stlMonth} 정산완료를 취소할까요?`)) return;
+    const { data, error } = await supabaseClient.from('settlements').delete()
+      .eq('dealer', dealer).eq('period', stlMonth).select('id');
+    if (error || !data || !data.length) { showToast('정산 취소에 실패했습니다' + (error ? ': ' + error.message : ''), true); return; }
+    await loadSettlements();
+    showToast(`${dealer} 정산완료를 취소했습니다.`);
+  }
+
+  function exportSettlement() {
+    const all = stlGroups();
+    const groups = stlView === STL_ALL ? all : all.filter(g => g.dealer === stlView);
+    if (!groups.length) { showToast('다운로드할 정산 내역이 없습니다.', true); return; }
+    const rows = groups.map(g => {
+      const rec = findSettlement(g.dealer);
+      return {
+        '거래처': g.dealer,
+        '개통 건수': g.count,
+        '주는 R/B 합계': g.give,
+        '추가지원금 합계': g.extra,
+        '정산액(+지급 / -회수)': g.net,
+        '구분': g.net < 0 ? '회수' : '지급',
+        '받는 R/B 합계': g.get,
+        '수익 합계': g.profit,
+        '받는 R/B 미입력(건)': g.missing,
+        '정산 상태': rec ? (rec.amount !== g.net ? '정산완료(금액 변경됨)' : '정산완료') : '미정산'
+      };
+    });
+    if (groups.length > 1) {
+      const total = k => rows.reduce((s, r) => s + r[k], 0);
+      rows.push({
+        '거래처': '합계', '개통 건수': total('개통 건수'), '주는 R/B 합계': total('주는 R/B 합계'),
+        '추가지원금 합계': total('추가지원금 합계'), '정산액(+지급 / -회수)': total('정산액(+지급 / -회수)'),
+        '구분': '', '받는 R/B 합계': total('받는 R/B 합계'), '수익 합계': total('수익 합계'),
+        '받는 R/B 미입력(건)': total('받는 R/B 미입력(건)'), '정산 상태': ''
+      });
+    }
+    const ws = XLSX.utils.json_to_sheet(rows);
+    ws['!cols'] = [{ wch: 18 }, { wch: 10 }, { wch: 14 }, { wch: 14 }, { wch: 18 }, { wch: 8 }, { wch: 14 }, { wch: 14 }, { wch: 16 }, { wch: 20 }];
+
+    const detail = [];
+    groups.forEach(g => g.rows.forEach(a => detail.push({
+      '거래처': g.dealer, '개통일': a.date, '고객명': a.customer, '모델': a.model, '유형': a.type,
+      '주는 R/B': a.rebate || 0, '추가지원금': a.extraSubsidy || 0, '건별 정산액(+지급 / -회수)': netOf(a),
+      '받는 R/B': a.carrierRebate || 0, '수익': marginOf(a) === null ? '' : marginOf(a)
+    })));
+    const ws2 = XLSX.utils.json_to_sheet(detail);
+    ws2['!cols'] = [{ wch: 18 }, { wch: 12 }, { wch: 10 }, { wch: 26 }, { wch: 8 }, { wch: 12 }, { wch: 12 }, { wch: 22 }, { wch: 12 }, { wch: 12 }];
+
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, '거래처별 정산');
+    XLSX.utils.book_append_sheet(wb, ws2, '개통 상세');
+    const who = (stlView === STL_ALL ? '전체' : stlView).replace(/[\\/:*?"<>|]/g, '').replace(/\s+/g, '_');
+    XLSX.writeFile(wb, `BMT_정산_${who}_${stlMonth}.xlsx`);
+    showToast(`${stlMonth} 정산 내역을 엑셀로 다운로드했습니다.`);
+  }
+
+  /* ---------- 거래처 관리 ---------- */
+  function renderAccounts() {
+    const body = document.getElementById('accounts-body');
+    body.innerHTML = accounts.map((a, i) => {
+      const badgeClass = a.status === '승인완료' ? 'badge-ok' : a.status === '승인취소' ? 'badge-no' : 'badge-wait';
+      let actions;
+      if (a.status === '승인완료') {
+        actions = `<button class="btn-sm btn-reject" onclick="revokeAccount(${i})">승인취소</button>`;
+      } else if (a.status === '승인취소') {
+        actions = `<button class="btn-sm btn-approve" onclick="approveAccount(${i})">다시 승인</button>`;
+      } else {
+        actions = `<button class="btn-sm btn-approve" onclick="approveAccount(${i})">승인</button>`;
+      }
+      return `
+        <tr>
+          <td>${esc(a.id)}</td>
+          <td>${esc(a.name)}</td>
+          <td>
+            <div class="invoice-edit">
+              <input type="text" id="acc-group-${i}" value="${esc(a.group)}" placeholder="대리점명" style="width:130px;">
+              <button onclick="saveAccountGroup(${i})">저장</button>
+            </div>
+          </td>
+          <td>${a.joined}</td>
+          <td><span class="badge ${badgeClass}">${a.status}</span></td>
+          <td>${actions}</td>
+        </tr>
+      `;
+    }).join('');
+  }
+
+  async function saveAccountGroup(index) {
+    const group = document.getElementById('acc-group-' + index).value.trim() || '미지정';
+    const { data, error } = await supabaseClient
+      .from('profiles').update({ group_name: group }).eq('id', accounts[index].uid).select('id');
+    if (error || !data || !data.length) { showToast('거래처명 저장에 실패했습니다' + (error ? ': ' + error.message : ''), true); return; }
+    accounts[index].group = group;
+    renderDealerOptions();
+    showToast(`${accounts[index].name}님의 소속 대리점을 "${group}"(으)로 저장했어요. 앞으로 접수되는 주문부터 적용돼요.`, false, 4000);
+  }
+
+  async function approveAccount(index) {
+    const { error } = await supabaseClient
+      .from('profiles').update({ status: '승인완료' }).eq('id', accounts[index].uid);
+    if (error) { showToast('승인 처리에 실패했습니다: ' + error.message, true); return; }
+    const accountName = accounts[index].name;
+    await loadAccounts();
+    showToast(`${accountName}님 계정을 승인했습니다.`);
+  }
+
+  async function revokeAccount(index) {
+    const target = accounts[index];
+    if (!confirm(`${target.name}(${target.id}) 계정의 승인을 취소할까요?\n취소하면 해당 거래처는 로그인과 주문을 할 수 없게 됩니다.`)) return;
+    const { error } = await supabaseClient
+      .from('profiles').update({ status: '승인취소' }).eq('id', target.uid);
+    if (error) { showToast('승인 취소에 실패했습니다: ' + error.message, true); return; }
+    await loadAccounts();
+    showToast(`${target.name}님 계정의 승인을 취소했습니다.`);
+  }
+
+  restoreSession();
+</script>
+</body>
+</html>
