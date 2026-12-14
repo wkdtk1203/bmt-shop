@@ -441,15 +441,6 @@
           <input type="text" id="f-addr2" maxlength="100" placeholder="상세주소 (동·호수)" style="margin-top:8px;">
         </div>
         <div class="field">
-          <label>연락 받기 편한 시간</label>
-          <select id="f-time">
-            <option>언제든 괜찮아요</option>
-            <option>오전 (10시~12시)</option>
-            <option>오후 (12시~18시)</option>
-            <option>저녁 (18시~20시)</option>
-          </select>
-        </div>
-        <div class="field">
           <label>요청사항 (선택)</label>
           <textarea id="f-memo" maxlength="500" placeholder="현재 쓰는 통신사, 궁금한 점 등을 남겨주세요"></textarea>
         </div>
@@ -964,14 +955,13 @@
       gender_digit: gender,
       delivery_method: delivery,
       address: delivery === '택배' ? [addr, addr2].filter(Boolean).join(' ').slice(0, 300) : '',
-      contact_time: document.getElementById('f-time').value,
       memo: document.getElementById('f-memo').value.trim() + (c.v.in_stock ? '' : (document.getElementById('f-memo').value.trim() ? '\n' : '') + '[예약 신청]'),
       agree_privacy: true
     });
     btn.disabled = false; btn.textContent = '신청 완료';
     if (error) { console.error(error); return showToast('신청 접수에 실패했어요. 잠시 후 다시 시도해주세요.', true); }
 
-    document.getElementById('done-text').innerHTML = (t => `${esc(name)}님, ${t.startsWith("언제든") ? "" : esc(t.split(" ")[0]) + "에 "}상담원이<br>${esc(phone)}로 연락드릴게요.`)(document.getElementById("f-time").value);
+    document.getElementById('done-text').innerHTML = `${esc(name)}님, 상담원이<br>${esc(phone)}로 연락드릴게요.`;
     ['f-name', 'f-phone', 'f-birth', 'f-gender', 'f-addr', 'f-addr2', 'f-memo'].forEach(id => document.getElementById(id).value = '');
     pickDelivery('');
     document.getElementById('f-agree').checked = false;
