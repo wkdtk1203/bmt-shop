@@ -220,6 +220,16 @@
   .field label { display: block; font-size: 12.5px; font-weight: 700; color: var(--ink-soft); margin-bottom: 6px; }
   .field input, .field select, .field textarea { width: 100%; padding: 12px 13px; border: 1px solid var(--line); border-radius: 10px; font-size: 14px; background: #f8fafc; }
   .field textarea { resize: vertical; min-height: 70px; }
+  .field-hint { font-size: 11.5px; color: var(--ink-soft); margin-top: 5px; }
+  .rrn { display: flex; align-items: center; gap: 8px; }
+  .rrn #f-birth { flex: 1; min-width: 0; letter-spacing: 0.08em; }
+  .rrn .rrn-g { width: 46px; flex: none; text-align: center; padding-left: 6px; padding-right: 6px; }
+  .rrn-dash { color: var(--ink-soft); font-weight: 700; }
+  .rrn-mask { color: #94a3b8; letter-spacing: 0.12em; font-size: 13px; white-space: nowrap; }
+  .addr-row { display: flex; gap: 8px; }
+  .addr-row input { flex: 1; min-width: 0; cursor: pointer; }
+  .addr-row input:not([readonly]) { cursor: text; }
+  .addr-btn { flex: none; padding: 0 14px; border-radius: 10px; border: 1px solid var(--accent); background: #fff; color: var(--accent); font-size: 13px; font-weight: 700; white-space: nowrap; }
   .agree { display: flex; gap: 9px; align-items: flex-start; margin-top: 16px; font-size: 13px; line-height: 1.5; color: var(--ink-soft); cursor: pointer; }
   .agree input { width: 17px; height: 17px; margin-top: 1px; accent-color: var(--accent); flex-shrink: 0; }
   .agree b { color: var(--ink); }
@@ -396,6 +406,26 @@
           <input type="tel" id="f-phone" placeholder="010-1234-5678" maxlength="13" oninput="autoFormatPhone(this)">
         </div>
         <div class="field">
+          <label>생년월일 · 성별</label>
+          <div class="rrn">
+            <input type="text" id="f-birth" inputmode="numeric" maxlength="6" placeholder="900101" autocomplete="off"
+                   oninput="this.value = this.value.replace(/\D/g, ''); if (this.value.length === 6) document.getElementById('f-gender').focus()">
+            <span class="rrn-dash">-</span>
+            <input type="text" id="f-gender" class="rrn-g" inputmode="numeric" maxlength="1" placeholder="1" autocomplete="off"
+                   oninput="this.value = this.value.replace(/[^1-8]/g, '')">
+            <span class="rrn-mask">●●●●●●</span>
+          </div>
+          <div class="field-hint">주민등록번호 앞 6자리와 뒤 첫 자리만 받아요.</div>
+        </div>
+        <div class="field">
+          <label>주소</label>
+          <div class="addr-row">
+            <input type="text" id="f-addr" maxlength="200" placeholder="주소 찾기를 눌러주세요" readonly onclick="findAddress()">
+            <button type="button" class="addr-btn" onclick="findAddress()">주소 찾기</button>
+          </div>
+          <input type="text" id="f-addr2" maxlength="100" placeholder="상세주소 (동·호수)" style="margin-top:8px;">
+        </div>
+        <div class="field">
           <label>연락 받기 편한 시간</label>
           <select id="f-time">
             <option>언제든 괜찮아요</option>
@@ -410,7 +440,7 @@
         </div>
         <label class="agree">
           <input type="checkbox" id="f-agree">
-          <span><b>[필수] 개인정보 수집·이용 동의</b><br>상담 진행을 위해 이름, 연락처를 수집하며 상담 완료 후 1년간 보관 후 파기합니다.</span>
+          <span><b>[필수] 개인정보 수집·이용 동의</b><br>상담 및 개통 진행을 위해 이름, 연락처, 생년월일·성별, 주소를 수집하며 상담 완료 후 1년간 보관 후 파기합니다.</span>
         </label>
         <button class="btn-primary" id="submit-btn" onclick="submitRequest()">신청 완료</button>
       </div>
@@ -882,6 +912,13 @@
     const phone = document.getElementById('f-phone').value.trim();
     if (!name) return showToast('이름을 입력해주세요.', true);
     if (!/^01[0-9]-?\d{3,4}-?\d{4}$/.test(phone)) return showToast('연락처를 정확히 입력해주세요.', true);
+    const birth = document.getElementById('f-birth').value.trim();
+    const gender = document.getElementById('f-gender').value.trim();
+    if (!isValidBirth(birth)) return showToast('생년월일 6자리를 정확히 입력해주세요. (예: 900101)', true);
+    if (!/^[1-8]$/.test(gender)) return showToast('주민등록번호 뒤 첫 자리(1~4)를 입력해주세요.', true);
+    const addr = document.getElementById('f-addr').value.trim();
+    const addr2 = document.getElementById('f-addr2').value.trim();
+    if (!addr) return showToast('주소를 입력해주세요.', true);
     if (!document.getElementById('f-agree').checked) return showToast('개인정보 수집·이용에 동의해주세요.', true);
 
     const c = calcMonthly();
@@ -898,6 +935,9 @@
       monthly_estimate: Math.round(c.total),
       customer_name: name,
       phone,
+      birth_date: birth,
+      gender_digit: gender,
+      address: [addr, addr2].filter(Boolean).join(' ').slice(0, 300),
       contact_time: document.getElementById('f-time').value,
       memo: document.getElementById('f-memo').value.trim() + (c.v.in_stock ? '' : (document.getElementById('f-memo').value.trim() ? '\n' : '') + '[예약 신청]'),
       agree_privacy: true
@@ -906,9 +946,53 @@
     if (error) { console.error(error); return showToast('신청 접수에 실패했어요. 잠시 후 다시 시도해주세요.', true); }
 
     document.getElementById('done-text').innerHTML = (t => `${esc(name)}님, ${t.startsWith("언제든") ? "" : esc(t.split(" ")[0]) + "에 "}상담원이<br>${esc(phone)}로 연락드릴게요.`)(document.getElementById("f-time").value);
-    ['f-name', 'f-phone', 'f-memo'].forEach(id => document.getElementById(id).value = '');
+    ['f-name', 'f-phone', 'f-birth', 'f-gender', 'f-addr', 'f-addr2', 'f-memo'].forEach(id => document.getElementById(id).value = '');
     document.getElementById('f-agree').checked = false;
     document.getElementById('sheet').classList.add('finished');
+  }
+
+  // 생년월일 6자리(YYMMDD)가 실제 있는 날짜인지
+  function isValidBirth(s) {
+    if (!/^\d{6}$/.test(s)) return false;
+    const mm = +s.slice(2, 4), dd = +s.slice(4, 6);
+    if (mm < 1 || mm > 12 || dd < 1) return false;
+    return dd <= new Date(2000 + +s.slice(0, 2), mm, 0).getDate() || (mm === 2 && dd === 29);
+  }
+
+  // 주소 찾기: 다음(카카오) 우편번호 서비스 (무료, 키 필요 없음). 못 불러오면 직접 입력하게 전환
+  let postcodeLoading = null;
+  function loadPostcode() {
+    if (window.daum && window.daum.Postcode) return Promise.resolve();
+    if (!postcodeLoading) {
+      postcodeLoading = new Promise((resolve, reject) => {
+        const s = document.createElement('script');
+        s.src = 'https://t1.daumcdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js';
+        s.onload = resolve;
+        s.onerror = () => { postcodeLoading = null; reject(); };
+        document.head.appendChild(s);
+      });
+    }
+    return postcodeLoading;
+  }
+  function allowManualAddress() {
+    const input = document.getElementById('f-addr');
+    input.readOnly = false;
+    input.placeholder = '주소를 직접 입력해주세요';
+    input.onclick = null;
+    input.focus();
+  }
+  async function findAddress() {
+    const input = document.getElementById('f-addr');
+    if (!input.readOnly) return;
+    try { await loadPostcode(); } catch { showToast('주소 검색을 불러오지 못했어요. 직접 입력해주세요.', true); return allowManualAddress(); }
+    new daum.Postcode({
+      oncomplete: data => {
+        const base = data.roadAddress || data.jibunAddress || data.address;
+        const extra = data.buildingName && data.apartment === 'Y' ? ` (${data.buildingName})` : '';
+        input.value = `(${data.zonecode}) ${base}${extra}`;
+        document.getElementById('f-addr2').focus();
+      }
+    }).open({ popupTitle: '주소 찾기' });
   }
 
   function autoFormatPhone(input) {
