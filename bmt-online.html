@@ -757,7 +757,7 @@
 
     <!-- 거래처 관리 -->
     <section id="tab-accounts" style="display:none;">
-      <div class="panel-title"><h2>거래처(직원 계정) 관리</h2></div>
+      <div class="panel-title"><h2>거래처(판매점 계정) 관리</h2></div>
       <div class="table-scroll">
       <table>
         <thead>
@@ -2850,7 +2850,7 @@
     showToast(`${p.name} 공통지원금 저장: 기변 ${change.toLocaleString()}원 / 번이 ${mnp === null ? '기변과 같음' : mnp.toLocaleString() + '원'} / 추가지원금 ${base === null ? '450,000원(기본)' : base.toLocaleString() + '원'} (${data.length}개 색상)`);
   }
 
-  // 온라인샵 노출 켜기/끄기 (이 품목 하나만. 직원 페이지에는 영향 없음)
+  // 온라인샵 노출 켜기/끄기 (이 품목 하나만. 판매점 페이지에는 영향 없음)
   async function toggleShopVisible(index) {
     const p = products[index];
     const next = p.shop_visible === false;
