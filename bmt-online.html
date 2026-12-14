@@ -73,6 +73,9 @@
   }
   .btn-primary:hover { opacity: 0.92; transform: translateY(-1px); }
   .login-foot { text-align: center; font-size: 12.5px; color: var(--ink-soft); margin-top: 16px; }
+  .login-link { display: block; width: 100%; background: none; border: none; margin-top: 12px; font-size: 13px; color: var(--accent); font-weight: 600; cursor: pointer; }
+  .login-link:hover { text-decoration: underline; }
+  .login-desc { font-size: 13px; color: var(--ink-soft); line-height: 1.55; margin: -12px 0 18px; }
 
   /* ---------- App shell ---------- */
   #app-screen { display: none; min-height: 100vh; }
@@ -378,7 +381,7 @@
 
 <!-- ============ 로그인 화면 ============ -->
 <div id="login-screen">
-  <div class="login-card">
+  <div class="login-card" id="login-card">
     <div class="brand">BMT 재고관리</div>
     <h1>관리자 로그인</h1>
     <div class="field">
@@ -390,7 +393,36 @@
       <input type="password" id="login-pw" placeholder="비밀번호 입력">
     </div>
     <button class="btn-primary" onclick="doLogin()">로그인</button>
+    <button type="button" class="login-link" onclick="showLoginPanel('forgot')">비밀번호를 잊으셨나요?</button>
     <div class="login-foot">관리자 전용 페이지입니다.</div>
+  </div>
+
+  <!-- 비밀번호 찾기: 이메일로 재설정 링크 받기 -->
+  <div class="login-card" id="forgot-card" style="display:none;">
+    <div class="brand">BMT 재고관리</div>
+    <h1>비밀번호 찾기</h1>
+    <p class="login-desc">관리자 이메일을 입력하면 비밀번호를 다시 정할 수 있는 링크를 메일로 보내드려요.</p>
+    <div class="field">
+      <label>이메일</label>
+      <input type="text" id="forgot-email" placeholder="관리자 이메일">
+    </div>
+    <button class="btn-primary" id="forgot-btn" onclick="sendResetLink()">재설정 링크 받기</button>
+    <button type="button" class="login-link" onclick="showLoginPanel('login')">← 로그인으로 돌아가기</button>
+  </div>
+
+  <!-- 메일 링크로 들어왔을 때: 새 비밀번호 정하기 -->
+  <div class="login-card" id="reset-card" style="display:none;">
+    <div class="brand">BMT 재고관리</div>
+    <h1>새 비밀번호 설정</h1>
+    <div class="field">
+      <label>새 비밀번호</label>
+      <input type="password" id="reset-pw" placeholder="8자 이상">
+    </div>
+    <div class="field">
+      <label>새 비밀번호 확인</label>
+      <input type="password" id="reset-pw2" placeholder="한 번 더 입력">
+    </div>
+    <button class="btn-primary" id="reset-btn" onclick="saveNewPassword()">비밀번호 변경</button>
   </div>
 </div>
 
@@ -760,7 +792,72 @@
     startOrderWatch();
   }
 
+  // ─── 비밀번호 찾기 ───
+  // 재설정 메일 링크는 항상 온라인 관리자 주소로 돌아옴 (내 컴퓨터 파일 주소로는 메일 링크가 못 돌아와요)
+  // Supabase > Authentication > URL Configuration > Redirect URLs 에 이 주소가 등록돼 있어야 해요.
+  const ADMIN_RESET_URL = 'https://wkdtk1203.github.io/bmt-shop/bmt-online.html';
+  // 메일 링크로 들어온 상태인지 (주소 뒤에 type=recovery 가 붙어서 옴)
+  let recoveringPassword = /type=recovery/.test(location.hash + location.search);
+
+  function showLoginPanel(which) {
+    document.getElementById('login-card').style.display = which === 'login' ? '' : 'none';
+    document.getElementById('forgot-card').style.display = which === 'forgot' ? '' : 'none';
+    document.getElementById('reset-card').style.display = which === 'reset' ? '' : 'none';
+    if (which === 'forgot') {
+      const f = document.getElementById('forgot-email');
+      if (!f.value) f.value = document.getElementById('login-id').value.trim();
+      f.focus();
+    }
+    if (which === 'reset') document.getElementById('reset-pw').focus();
+  }
+
+  async function sendResetLink() {
+    const email = document.getElementById('forgot-email').value.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return showToast('이메일을 정확히 입력해주세요.', true);
+    const btn = document.getElementById('forgot-btn');
+    btn.disabled = true; btn.textContent = '보내는 중…';
+    const { error } = await supabaseClient.auth.resetPasswordForEmail(email, { redirectTo: ADMIN_RESET_URL });
+    btn.disabled = false; btn.textContent = '재설정 링크 받기';
+    if (error) {
+      const tooMany = /rate|seconds|too many/i.test(error.message || '');
+      return showToast(tooMany ? '잠시 후 다시 시도해주세요. (메일은 짧은 시간에 여러 번 못 보내요)' : '메일을 보내지 못했어요. 잠시 후 다시 시도해주세요.', true, 4000);
+    }
+    // 가입 안 된 이메일이어도 같은 안내 (누가 관리자 이메일을 알아내지 못하게)
+    showToast('메일을 보냈어요. 받은편지함(또는 스팸함)의 링크를 눌러주세요.', false, 5000);
+    showLoginPanel('login');
+  }
+
+  async function saveNewPassword() {
+    const pw = document.getElementById('reset-pw').value;
+    const pw2 = document.getElementById('reset-pw2').value;
+    if (pw.length < 8) return showToast('비밀번호는 8자 이상으로 정해주세요.', true);
+    if (pw !== pw2) return showToast('두 비밀번호가 서로 달라요.', true);
+    const btn = document.getElementById('reset-btn');
+    btn.disabled = true; btn.textContent = '변경 중…';
+    const { error } = await supabaseClient.auth.updateUser({ password: pw });
+    btn.disabled = false; btn.textContent = '비밀번호 변경';
+    if (error) {
+      const same = /different|same/i.test(error.message || '');
+      return showToast(same ? '기존과 다른 비밀번호로 정해주세요.' : '링크가 만료됐어요. 비밀번호 찾기를 다시 해주세요.', true, 4000);
+    }
+    recoveringPassword = false;
+    document.getElementById('reset-pw').value = '';
+    document.getElementById('reset-pw2').value = '';
+    history.replaceState(null, '', location.pathname);
+    showToast('비밀번호를 바꿨어요.');
+    showLoginPanel('login');
+    await restoreSession();
+  }
+
+  supabaseClient.auth.onAuthStateChange(event => {
+    if (event === 'PASSWORD_RECOVERY') {
+      recoveringPassword = true;
+      setTimeout(() => showLoginPanel('reset'), 0);
+    }
+  });
+
   async function restoreSession() {
+    if (recoveringPassword) { showLoginPanel('reset'); return; }
     const { data } = await supabaseClient.auth.getSession();
     if (!data.session) return;
     const { data: profile, error } = await supabaseClient
