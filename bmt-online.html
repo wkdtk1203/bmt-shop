@@ -158,6 +158,13 @@
   #tab-requests td { white-space: nowrap; vertical-align: top; }
   #tab-requests td.req-memo, #tab-requests td.req-plan { white-space: normal; }
   #tab-requests td.req-plan { min-width: 200px; }
+  #tab-requests tr.req-progress td { background: #f8f9ff; border-top: none; padding-top: 6px; padding-bottom: 14px; white-space: normal; }
+  .req-prog-grid { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: flex-end; }
+  .req-prog-grid label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 600; color: var(--ink-soft); min-width: 200px; }
+  .req-prog-grid label.wide { flex: 1; min-width: 280px; }
+  .req-prog-grid input, .req-prog-grid textarea { padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; font-size: 13px; font-family: inherit; background: #fff; color: var(--ink); }
+  .req-prog-grid textarea { resize: vertical; }
+  .req-prog-grid .rp-save { padding: 9px 18px; margin-right: 0; }
 
   main { padding: 24px 20px 60px; max-width: 1080px; margin: 0 auto; }
   .table-scroll { overflow-x: auto; border-radius: var(--radius); }
@@ -1146,8 +1153,44 @@
             </select>
           </td>
           <td style="white-space:nowrap;"><button class="btn-sm btn-approve" onclick="sendRequestSms(${r.id})">문자 보내기</button><button class="btn-sm btn-reject" onclick="deleteRequest(${r.id})">삭제</button></td>
-        </tr>`;
+        </tr>${REQ_PROGRESS_STATUSES.includes(r.status) ? renderRequestProgress(r) : ''}`;
     }).join('');
+  }
+
+  // 상담중·완료일 때: 기기 일련번호, (택배면) 송장번호, 메모 입력 줄
+  const REQ_PROGRESS_STATUSES = ['상담중', '완료'];
+  function renderRequestProgress(r) {
+    const isParcel = r.delivery_method === '택배';
+    return `
+        <tr class="req-progress">
+          <td colspan="8">
+            <div class="req-prog-grid">
+              <label>기기 일련번호
+                <input type="text" id="rp-serial-${r.id}" maxlength="50" value="${esc(r.serial_no || '')}" placeholder="예: R3CX123ABCD">
+              </label>
+              ${isParcel ? `<label>택배 송장번호
+                <input type="text" id="rp-invoice-${r.id}" maxlength="50" value="${esc(r.invoice_no || '')}" placeholder="우체국택배 송장번호">
+              </label>` : ''}
+              <label class="wide">고객 정보 메모
+                <textarea id="rp-note-${r.id}" maxlength="1000" rows="2" placeholder="확정 요금제, 통화 내용, 특이사항 등">${esc(r.admin_note || '')}</textarea>
+              </label>
+              <button class="btn-sm btn-approve rp-save" onclick="saveRequestProgress(${r.id})">저장</button>
+            </div>
+          </td>
+        </tr>`;
+  }
+
+  async function saveRequestProgress(id) {
+    const r = requests.find(x => x.id === id);
+    if (!r) return;
+    const val = key => { const el = document.getElementById(`rp-${key}-${id}`); return el ? el.value.trim() : null; };
+    const patch = { serial_no: val('serial'), admin_note: val('note') };
+    const invoice = val('invoice');
+    if (invoice !== null) patch.invoice_no = invoice;
+    const { error } = await supabaseClient.from('online_requests').update(patch).eq('id', id);
+    if (error) { showToast('저장에 실패했어요. (SQL을 먼저 돌렸는지 확인해주세요)', true, 4000); return; }
+    Object.assign(r, patch);
+    showToast(`${r.customer_name}님 정보를 저장했어요.`);
   }
 
   async function setRequestStatus(id, status) {
