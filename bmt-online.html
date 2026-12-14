@@ -1123,7 +1123,32 @@
 
   function setReqFilter(status) { reqFilter = status; renderRequests(); }
 
+  // 입력 줄에 적었지만 아직 저장 안 한 값. 목록이 자동 새로고침(30초마다, 새 신청, 창 전환)돼도 안 날아가게 보관
+  const reqDrafts = {}; // 'id:필드' -> 값
+  document.addEventListener('input', e => {
+    const m = (e.target.id || '').match(/^rp-(.+)-(\d+)$/);
+    if (m) reqDrafts[`${m[2]}:${m[1]}`] = e.target.value;
+  });
+
   function renderRequests() {
+    // 다시 그리기 전에 커서 위치 기억
+    const active = document.activeElement;
+    const focusId = active && /^rp-/.test(active.id || '') ? active.id : null;
+    const sel = focusId && typeof active.selectionStart === 'number' ? [active.selectionStart, active.selectionEnd] : null;
+    renderRequestsTable();
+    // 저장 안 한 값 되돌려놓기 + 커서 복원
+    Object.entries(reqDrafts).forEach(([key, value]) => {
+      const [id, field] = key.split(':');
+      const el = document.getElementById(`rp-${field}-${id}`);
+      if (el) el.value = value;
+    });
+    if (focusId) {
+      const el = document.getElementById(focusId);
+      if (el) { el.focus(); if (sel) try { el.setSelectionRange(sel[0], sel[1]); } catch {} }
+    }
+  }
+
+  function renderRequestsTable() {
     const counts = { '전체': requests.length };
     REQ_STATUSES.forEach(s => counts[s] = requests.filter(r => r.status === s).length);
     document.querySelectorAll('#req-filters .req-filter').forEach(b => {
@@ -1228,6 +1253,7 @@
     const { error } = await supabaseClient.from('online_requests').update(patch).eq('id', id);
     if (error) { showToast('저장에 실패했어요. (SQL을 먼저 돌렸는지 확인해주세요)', true, 4000); return false; }
     Object.assign(r, patch);
+    Object.keys(reqDrafts).forEach(k => { if (k.startsWith(id + ':')) delete reqDrafts[k]; });
     if (!quiet) showToast(`${r.customer_name}님 정보를 저장했어요.`);
     return true;
   }
