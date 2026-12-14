@@ -424,6 +424,17 @@
           </div>
           <div class="field-hint">주민등록번호 앞 6자리와 뒤 첫 자리만 받아요.</div>
         </div>
+        <div class="field" id="f-prev-field" style="display:none;">
+          <label>현재 쓰는 통신사</label>
+          <div class="chips" id="f-prev">
+            <button type="button" class="chip" data-v="SKT" onclick="pickPrev('SKT')">SKT</button>
+            <button type="button" class="chip" data-v="LG U+" onclick="pickPrev('LG U+')">LG U+</button>
+            <button type="button" class="chip" data-v="SKT 알뜰폰" onclick="pickPrev('SKT 알뜰폰')">SKT 알뜰폰</button>
+            <button type="button" class="chip" data-v="LG U+ 알뜰폰" onclick="pickPrev('LG U+ 알뜰폰')">LG U+ 알뜰폰</button>
+            <button type="button" class="chip" data-v="KT 알뜰폰" onclick="pickPrev('KT 알뜰폰')">KT 알뜰폰</button>
+          </div>
+          <div class="field-hint">알뜰폰은 쓰시는 망(통신사)을 골라주세요. 모르시면 요청사항에 알뜰폰 이름을 적어주세요.</div>
+        </div>
         <div class="field">
           <label>받는 방법</label>
           <div class="chips" id="f-delivery">
@@ -915,6 +926,8 @@
       `<b>${esc(currentModel().base)} ${esc(c.v.storage)}</b> · ${esc(c.v.color)}${c.v.in_stock ? '' : ' (예약)'}<br>` +
       `${CARRIER} ${JOIN_LABELS[state.join]} · ${state.discount} · ${esc(c.plan.name)}<br>` +
       `예상 월 ${won(c.total)}`;
+    // 번호이동일 때만 현재 통신사 선택 칸 보여줌
+    document.getElementById('f-prev-field').style.display = state.join === 'MNP' ? 'block' : 'none';
     document.getElementById('sheet').classList.add('applying');
     document.querySelector('.sheet').scrollTop = 0;
     setTimeout(() => document.getElementById('f-name').focus(), 50);
@@ -933,6 +946,8 @@
     const addr = document.getElementById('f-addr').value.trim();
     const addr2 = document.getElementById('f-addr2').value.trim();
     const delivery = selectedDelivery;
+    const prevCarrier = state.join === 'MNP' ? selectedPrev : '';
+    if (state.join === 'MNP' && !prevCarrier) return showToast('지금 쓰고 계신 통신사를 선택해주세요.', true);
     if (!delivery) return showToast('받는 방법(택배/퀵)을 선택해주세요.', true);
     if (delivery === '택배' && !addr) return showToast('배송 주소를 입력해주세요.', true);
     if (!document.getElementById('f-agree').checked) return showToast('개인정보 수집·이용에 동의해주세요.', true);
@@ -953,6 +968,7 @@
       phone,
       birth_date: birth,
       gender_digit: gender,
+      prev_carrier: prevCarrier,
       delivery_method: delivery,
       address: delivery === '택배' ? [addr, addr2].filter(Boolean).join(' ').slice(0, 300) : '',
       memo: document.getElementById('f-memo').value.trim() + (c.v.in_stock ? '' : (document.getElementById('f-memo').value.trim() ? '\n' : '') + '[예약 신청]'),
@@ -964,8 +980,16 @@
     document.getElementById('done-text').innerHTML = `${esc(name)}님, 상담원이<br>${esc(phone)}로 연락드릴게요.`;
     ['f-name', 'f-phone', 'f-birth', 'f-gender', 'f-addr', 'f-addr2', 'f-memo'].forEach(id => document.getElementById(id).value = '');
     pickDelivery('');
+    pickPrev('');
     document.getElementById('f-agree').checked = false;
     document.getElementById('sheet').classList.add('finished');
+  }
+
+  // 번호이동: 지금 쓰는 통신사 (KT 제외, 알뜰폰은 망별로)
+  let selectedPrev = '';
+  function pickPrev(v) {
+    selectedPrev = v;
+    document.querySelectorAll('#f-prev .chip').forEach(b => b.classList.toggle('active', b.dataset.v === v));
   }
 
   // 받는 방법: 택배면 배송 주소 칸을 보여주고, 퀵이면 숨김 (퀵 주소는 상담 때 확인)
