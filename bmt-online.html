@@ -1129,10 +1129,10 @@
     const m = (e.target.id || '').match(/^rp-(.+)-(\d+)$/);
     if (!m) return;
     const [, field, id] = m;
-    if (REQ_AMOUNT_FIELDS.some(([k]) => k === field)) {
+    if (field === 'quick_fee' || REQ_AMOUNT_FIELDS.some(([k]) => k === field)) {
       formatWonInput(e.target);
       // 출고가·공통지원금·추가지원금이 바뀌면 할부원금 자동 계산
-      if (field !== 'principal') {
+      if (['device_price', 'common_subsidy', 'extra_subsidy'].includes(field)) {
         const num = k => { const el = document.getElementById(`rp-${k}-${id}`); return el ? (parseInt(el.value.replace(/\D/g, ''), 10) || 0) : 0; };
         const p = Math.max(num('device_price') - num('common_subsidy') - num('extra_subsidy'), 0);
         const pel = document.getElementById(`rp-principal-${id}`);
@@ -1230,6 +1230,9 @@
               ${REQ_AMOUNT_FIELDS.map(([k, label]) => `<label class="amt">${label}
                 <input type="text" inputmode="numeric" id="rp-${k}-${r.id}" value="${r[k] ? Number(r[k]).toLocaleString() : ''}" placeholder="0">
               </label>`).join('')}
+              ${r.delivery_method === '퀵' ? `<label class="amt quick">예상 퀵요금
+                <input type="text" inputmode="numeric" id="rp-quick_fee-${r.id}" value="${r.quick_fee ? Number(r.quick_fee).toLocaleString() : ''}" placeholder="0">
+              </label>` : ''}
             </div>
             <div class="req-prog-grid" style="margin-top:10px;">
               <label>기기 일련번호
@@ -1258,7 +1261,9 @@
     const patch = { serial_no: val('serial'), admin_note: val('note') };
     const invoice = val('invoice');
     if (invoice !== null) patch.invoice_no = invoice;
-    for (const [k, label] of REQ_AMOUNT_FIELDS) {
+    const fields = [...REQ_AMOUNT_FIELDS];
+    if (val('quick_fee') !== null) fields.push(['quick_fee', '예상 퀵요금']);
+    for (const [k, label] of fields) {
       const raw = val(k);
       const n = raw === '' ? 0 : parseWon(raw);
       if (!Number.isFinite(n) || n < 0) { showToast(`${label}을(를) 숫자로 입력해주세요.`, true); return null; }
@@ -1288,7 +1293,8 @@
       if (!(await saveRequestProgress(id, true))) { renderRequests(); return; }
       const warn = [];
       if (!r.principal) warn.push('할부원금이 비어 있어요');
-      if (r.delivery_method === '택배' && !r.address) warn.push('배송 주소가 비어 있어요');
+      if (!r.address) warn.push('배송 주소가 비어 있어요');
+      if (r.delivery_method === '퀵' && !r.quick_fee) warn.push('예상 퀵요금이 비어 있어요');
       const msg = `완료로 바꾸면 ${r.customer_name}님께 주문 내용 확인 문자가 자동으로 나가요.`
         + (warn.length ? `\n\n⚠ ${warn.join(', ')}.` : '')
         + `\n\n할부원금: ${(r.principal || 0).toLocaleString()}원\n진행할까요?`;
@@ -1318,7 +1324,8 @@
 - 성함: {이름}
 - 생년월일: {생년월일}
 - 전화번호: {전화번호}
-- 배송주소: {배송주소}
+- 배송방법: {발송방법}
+- 배송주소: {배송주소}{퀵요금}
 
 ■ 신청 내용
 - 모델/용량/색상: {모델} {색상}
@@ -1350,7 +1357,8 @@
 - 5G 환경에 따라 LTE 우선 모드 사용이 필요할 수 있습니다.
 - 보험 가입 여부는 개통 후 KT 앱 또는 114에서 확인해 주세요.
 ━━━━━━━━━━━━━━
-{회신안내}
+위 내용이 맞으면 "확인",
+고칠 내용이 있으면 "수정" 이라고 회신 부탁드립니다.
 "확인" 회신을 받으면 바로 {발송방법} 발송해 드립니다.
 
 문의: 032-327-8009
@@ -1364,10 +1372,8 @@
       '이름': r.customer_name || '',
       '생년월일': r.birth_date || '-',
       '전화번호': formatPhone(r.phone),
-      '배송주소': quick ? '퀵 배송 (받으실 주소를 회신해 주세요)' : (r.address || '-'),
-      '회신안내': quick
-        ? '위 내용이 맞으면 "확인"과 함께 퀵 받으실 주소를 회신해 주세요.\n(예: 확인 / 서울시 ○○구 ○○로 12, 101동 202호)\n고칠 내용이 있으면 "수정" 이라고 회신 부탁드립니다.'
-        : '위 내용이 맞으면 "확인",\n고칠 내용이 있으면 "수정" 이라고 회신 부탁드립니다.',
+      '배송주소': r.address || '-',
+      '퀵요금': quick ? `\n- 예상 퀵요금: ${r.quick_fee ? won(r.quick_fee) + '원' : '상담 시 안내'}` : '',
       '모델': r.model || '',
       '색상': r.color || '',
       '출고가': won(r.device_price),
