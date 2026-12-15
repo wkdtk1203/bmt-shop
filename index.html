@@ -249,6 +249,9 @@
   .done h3 { margin-bottom: 8px; }
   .done p { font-size: 14px; color: var(--ink-soft); line-height: 1.6; }
 
+  .hero-hours { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 12px; font-size: 14px; color: rgba(255,255,255,0.85); }
+  .hero-hours span { white-space: nowrap; }
+  .hero-hours b { color: #fff; margin-right: 2px; }
   .hours { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 36px; padding: 20px 24px; background: #fff; border: 1px solid var(--line); border-radius: 16px; }
   .hours b { font-size: 14px; }
   .hours p { margin-top: 6px; font-size: 13px; color: var(--ink-soft); line-height: 1.7; word-break: keep-all; }
@@ -309,7 +312,7 @@
   <div class="hero-inner">
     <div class="hero-eyebrow">ONLINE SHOP</div>
     <h1>원하는 폰 고르고,<br>상담 신청만 남기세요</h1>
-    <p>재고 있는 모델은 빠르게, 없는 모델은 입고 즉시 연락드려요.</p>
+    <div class="hero-hours"><span><b>평일</b> 10:30~19:30</span><span><b>토</b> 11:00~19:00</span><span><b>일</b> 휴무</span></div>
     <div class="hero-points">
       <button onclick="openCalculator()">공통지원금 / 선택약정 비교</button>
     </div>
