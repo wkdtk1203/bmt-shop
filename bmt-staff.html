@@ -119,6 +119,8 @@
     padding: 0 20px;
   }
   .topbar .brand { margin: 0; }
+  .brand-home { cursor: pointer; user-select: none; }
+  .brand-home:hover { opacity: 0.75; }
   .topbar-right { display: flex; align-items: center; gap: 14px; font-size: 13px; color: var(--ink-soft); }
   .topbar-right button {
     background: #fff; border: 1px solid var(--line); border-radius: 8px;
@@ -445,7 +447,7 @@
 <!-- ============ 앱 화면 ============ -->
 <div id="app-screen">
   <div class="topbar">
-    <div class="brand">BMT</div>
+    <div class="brand brand-home" onclick="location.reload()" title="새로고침" role="button" tabindex="0" onkeydown="if(event.key==='Enter')location.reload()">BMT</div>
     <div class="topbar-right">
       <span id="user-label">판매점님</span>
       <button onclick="doLogout()">로그아웃</button>
