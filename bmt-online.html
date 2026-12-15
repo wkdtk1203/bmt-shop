@@ -381,6 +381,9 @@
   .notif-item:hover { background: var(--bg); }
   .notif-item .n-top { display: flex; justify-content: space-between; font-size: 12px; color: var(--ink-soft); margin-bottom: 3px; }
   .notif-item .n-title { font-size: 13.5px; font-weight: 700; }
+  .notif-pill { display: inline-block; font-size: 10.5px; font-weight: 700; padding: 1px 7px; border-radius: 999px; }
+  .notif-pill.ord { background: #fef3c7; color: #b45309; }
+  .notif-pill.req { background: var(--accent-soft); color: var(--accent); }
   .notif-empty { padding: 28px 14px; text-align: center; font-size: 13px; color: var(--ink-soft); }
   .notif-foot { padding: 9px 14px; border-top: 1px solid var(--line); text-align: center; }
   .notif-foot button { font-size: 11.5px !important; padding: 5px 10px !important; }
@@ -451,11 +454,11 @@
     </div>
     <div class="topbar-right">
       <div class="notif-wrap">
-        <button id="notif-btn" onclick="toggleNotifPanel(event)" aria-label="새 주문 알림">🔔<span id="notif-badge" class="notif-badge" style="display:none;">0</span></button>
+        <button id="notif-btn" onclick="toggleNotifPanel(event)" aria-label="새 주문, 온라인 신청 알림">🔔<span id="notif-badge" class="notif-badge" style="display:none;">0</span></button>
         <div id="notif-panel" onclick="event.stopPropagation()">
           <div class="notif-head">
-            <strong>새 주문</strong>
-            <button onclick="markAllRead()">모두 읽음</button>
+            <strong>알림</strong>
+            <button onclick="markAllRead()">주문 모두 읽음</button>
           </div>
           <div id="notif-list"></div>
           <div class="notif-foot" id="notif-foot" style="display:none;">
@@ -474,9 +477,9 @@
       <div class="brand">BMT 재고관리</div>
       <button id="sidebar-close" onclick="closeSidebar()">&times;</button>
     </div>
-    <div class="side-tab" data-tab="requests" onclick="switchTab('requests')">온라인 신청<span class="side-count" id="req-count"></span></div>
+    <div class="side-tab active" data-tab="requests" onclick="switchTab('requests')">온라인 신청<span class="side-count" id="req-count"></span></div>
     <div class="side-tab" data-tab="orders" onclick="switchTab('orders')">주문 승인</div>
-    <div class="side-tab active" data-tab="activation" onclick="switchTab('activation')">개통</div>
+    <div class="side-tab" data-tab="activation" onclick="switchTab('activation')">개통</div>
     <div class="side-tab" data-tab="settlement" onclick="switchTab('settlement')">정산 관리</div>
     <div class="side-tab" data-tab="stock" onclick="switchTab('stock')">재고 관리</div>
     <div class="side-tab" data-tab="accounts" onclick="switchTab('accounts')">거래처 관리</div>
@@ -484,7 +487,7 @@
 
   <main>
     <!-- 온라인 신청 (판매페이지 상담 신청) -->
-    <section id="tab-requests" style="display:none;">
+    <section id="tab-requests">
       <div class="panel-title">
         <h2>온라인 상담 신청</h2>
         <span>판매페이지에서 들어온 신청</span>
@@ -532,7 +535,7 @@
     </section>
 
     <!-- 개통 -->
-    <section id="tab-activation">
+    <section id="tab-activation" style="display:none;">
       <div class="panel-title">
         <h2>개통 관리</h2>
         <button class="btn-toggle-add" onclick="toggleActivationForm()">+ 개통 등록</button>
@@ -792,7 +795,7 @@
     document.getElementById('login-screen').style.display = 'none';
     document.getElementById('app-screen').style.display = 'block';
     document.getElementById('user-label').textContent = profile.name + '님';
-    switchTab('activation');
+    switchTab('requests');
     await loadOrders();
     await loadActivations();
     await loadStock();
@@ -909,7 +912,9 @@
     currentUser = null;
     currentProfile = null;
     knownOrderIds = null;
+    knownRequestIds = null;
     orders = [];
+    requests = [];
     document.title = 'BMT 재고관리';
     document.getElementById('app-screen').style.display = 'none';
     document.getElementById('login-screen').style.display = 'flex';
@@ -993,21 +998,37 @@
   }
 
   function renderNotifications() {
-    const unread = orders.filter(o => !o.adminRead);
+    // 읽지 않은 주문 + 아직 '신규'인 온라인 신청을 시간순으로 한 목록에
+    const items = [
+      ...orders.filter(o => !o.adminRead).map(o => ({ kind: 'order', time: o.createdAt, o })),
+      ...requests.filter(r => r.status === '신규').map(r => ({ kind: 'request', time: r.created_at, r }))
+    ].sort((a, b) => new Date(b.time) - new Date(a.time));
     const badge = document.getElementById('notif-badge');
-    badge.style.display = unread.length ? 'flex' : 'none';
-    badge.textContent = unread.length > 99 ? '99+' : unread.length;
-    document.title = (unread.length ? `(${unread.length}) ` : '') + 'BMT 재고관리';
+    badge.style.display = items.length ? 'flex' : 'none';
+    badge.textContent = items.length > 99 ? '99+' : items.length;
+    document.title = (items.length ? `(${items.length}) ` : '') + 'BMT 재고관리';
 
     const list = document.getElementById('notif-list');
-    list.innerHTML = unread.length
-      ? unread.slice(0, 20).map(o => `
+    list.innerHTML = items.length
+      ? items.slice(0, 20).map(it => {
+          if (it.kind === 'request') {
+            const r = it.r;
+            return `
+          <div class="notif-item" onclick="openRequestFromNotif()">
+            <div class="n-top"><span><span class="notif-pill req">온라인 신청</span></span><span>${timeAgo(r.created_at)}</span></div>
+            <div class="n-title">${esc(r.customer_name)} · ${esc(r.model)}</div>
+            <div style="font-size:12.5px; color:var(--ink-soft);">${esc(r.color)}${r.carrier ? ` · ${esc(r.carrier)} ${REQ_JOIN_LABELS[r.join_type] || esc(r.join_type)}` : ''}</div>
+          </div>`;
+          }
+          const o = it.o;
+          return `
           <div class="notif-item" onclick="openOrderFromNotif(${o.id})">
-            <div class="n-top"><span>${esc(o.staff)}</span><span>${timeAgo(o.createdAt)}</span></div>
+            <div class="n-top"><span><span class="notif-pill ord">주문</span> ${esc(o.staff)}</span><span>${timeAgo(o.createdAt)}</span></div>
             <div class="n-title">${esc(o.customer)} · ${esc(o.model)}${o.qty > 1 ? ` ×${o.qty}대` : ''}${o.reservation ? ' <span class="res-pill">예약</span>' : ''}</div>
             <div style="font-size:12.5px; color:var(--ink-soft);">${esc(o.color)}</div>
-          </div>`).join('')
-      : '<div class="notif-empty">새 주문이 없어요</div>';
+          </div>`;
+        }).join('')
+      : '<div class="notif-empty">새 알림이 없어요</div>';
 
     const canAsk = 'Notification' in window && Notification.permission === 'default';
     document.getElementById('notif-foot').style.display = canAsk ? 'block' : 'none';
@@ -1043,11 +1064,7 @@
     } catch (e) {}
   }
 
-  function alertNewOrders(newOnes) {
-    const first = newOnes[0];
-    const msg = newOnes.length === 1
-      ? `🔔 새 주문: ${first.staff} · ${first.customer} · ${first.model}`
-      : `🔔 새 주문 ${newOnes.length}건이 들어왔어요`;
+  function pushAlert(msg, title) {
     showToast(msg, false, 5000);
     playBeep();
     const btn = document.getElementById('notif-btn');
@@ -1055,8 +1072,24 @@
     void btn.offsetWidth;
     btn.classList.add('ring');
     if ('Notification' in window && Notification.permission === 'granted' && document.hidden) {
-      try { new Notification('BMT 새 주문', { body: msg.replace('🔔 ', '') }); } catch (e) {}
+      try { new Notification(title, { body: msg.replace('🔔 ', '') }); } catch (e) {}
     }
+  }
+
+  function alertNewOrders(newOnes) {
+    const first = newOnes[0];
+    const msg = newOnes.length === 1
+      ? `🔔 새 주문: ${first.staff} · ${first.customer} · ${first.model}`
+      : `🔔 새 주문 ${newOnes.length}건이 들어왔어요`;
+    pushAlert(msg, 'BMT 새 주문');
+  }
+
+  function alertNewRequests(newOnes) {
+    const first = newOnes[0];
+    const msg = newOnes.length === 1
+      ? `🔔 새 온라인 신청: ${first.customer_name} · ${first.model}`
+      : `🔔 새 온라인 신청 ${newOnes.length}건이 들어왔어요`;
+    pushAlert(msg, 'BMT 새 온라인 신청');
   }
 
   function enableDesktopNotif() {
@@ -1089,6 +1122,12 @@
     renderNotifications();
   }
 
+  function openRequestFromNotif() {
+    closeNotifPanel();
+    switchTab('requests');
+    setReqFilter('신규');
+  }
+
   async function openOrderFromNotif(id) {
     const o = orders.find(x => x.id === id);
     closeNotifPanel();
@@ -1108,6 +1147,7 @@
 
   /* ---------- 온라인 신청 ---------- */
   let requests = [];
+  let knownRequestIds = null;
   let reqFilter = '신규';
   const REQ_STATUSES = ['신규', '상담중', '완료', '취소'];
   const REQ_CLASS = { '신규': 's-new', '상담중': 's-ing', '완료': 's-done', '취소': 's-cancel' };
@@ -1117,11 +1157,11 @@
     const { data, error } = await supabaseClient
       .from('online_requests').select('*').order('created_at', { ascending: false }).limit(500);
     if (error) { if (!opts.silent) showToast('온라인 신청을 불러오지 못했습니다.', true); return; }
-    const prevNew = requests.filter(r => r.status === '신규').length;
+    const newOnes = knownRequestIds ? data.filter(r => !knownRequestIds.has(r.id) && r.status === '신규') : [];
+    knownRequestIds = new Set(data.map(r => r.id));
     requests = data;
-    const nowNew = requests.filter(r => r.status === '신규').length;
-    if (opts.silent && nowNew > prevNew) showToast(`새 온라인 신청 ${nowNew - prevNew}건이 들어왔어요.`);
     renderRequests();
+    if (newOnes.length) alertNewRequests(newOnes);
   }
 
   function setReqFilter(status) { reqFilter = status; renderRequests(); }
@@ -1162,6 +1202,7 @@
     const focusId = active && /^rp-/.test(active.id || '') ? active.id : null;
     const sel = focusId && typeof active.selectionStart === 'number' ? [active.selectionStart, active.selectionEnd] : null;
     renderRequestsTable();
+    renderNotifications();
     // 저장 안 한 값 되돌려놓기 + 커서 복원
     Object.entries(reqDrafts).forEach(([key, value]) => {
       const [id, field] = key.split(':');
