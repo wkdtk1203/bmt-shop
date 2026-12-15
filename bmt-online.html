@@ -84,6 +84,8 @@
     display: flex; align-items: center; justify-content: space-between; padding: 0 20px;
   }
   .topbar .brand { margin: 0; }
+  .brand-home { cursor: pointer; user-select: none; }
+  .brand-home:hover { opacity: 0.75; }
   .topbar-left { display: flex; align-items: center; gap: 14px; }
   #hamburger-btn {
     width: 34px; height: 34px; background: none; border: none; cursor: pointer;
@@ -450,7 +452,7 @@
       <button id="hamburger-btn" onclick="toggleSidebar()" aria-label="메뉴 열기">
         <span></span><span></span><span></span>
       </button>
-      <div class="brand">BMT 재고관리</div>
+      <div class="brand brand-home" onclick="location.reload()" title="새로고침" role="button" tabindex="0" onkeydown="if(event.key==='Enter')location.reload()">BMT 재고관리</div>
     </div>
     <div class="topbar-right">
       <div class="notif-wrap">
