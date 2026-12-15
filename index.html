@@ -69,14 +69,10 @@
   /* 배너 오른쪽 폰 슬라이드 (PC만) */
   .hero-slide { display: none; }
   @media (min-width: 900px) { .hero-slide.ready { display: block; position: absolute; right: 0; top: 0; bottom: 0; width: 54%; overflow: hidden; } }
-  .hs-item { position: absolute; inset: 0 0 14px; margin: auto; width: 46%; height: 78%; border: none; background: none; padding: 0; display: grid; place-items: center; opacity: 0; pointer-events: none; transition: transform 0.7s cubic-bezier(.22,.8,.3,1), opacity 0.7s; }
+  .hs-item { position: absolute; inset: 0; margin: auto; width: 46%; height: 78%; border: none; background: none; padding: 0; display: grid; place-items: center; opacity: 0; pointer-events: none; transition: transform 0.7s cubic-bezier(.22,.8,.3,1), opacity 0.7s; }
   .hs-item.side { opacity: 0.45; pointer-events: auto; }
   .hs-item.on { opacity: 1; pointer-events: auto; z-index: 2; }
   .hs-item img { max-width: 100%; max-height: 100%; min-width: 0; min-height: 0; object-fit: contain; filter: drop-shadow(0 16px 22px rgba(10,8,45,0.45)); }
-  .hs-dots { position: absolute; left: 0; right: 0; bottom: 14px; display: flex; justify-content: center; gap: 2px; z-index: 3; }
-  .hs-dots button { border: none; background: none; padding: 5px 3px; }
-  .hs-dots button::before { content: ''; display: block; width: 7px; height: 7px; border-radius: 999px; background: rgba(255,255,255,0.35); transition: width 0.25s, background 0.25s; }
-  .hs-dots button.on::before { width: 18px; background: #fff; }
   @media (prefers-reduced-motion: reduce) { .hs-item { transition: none; } }
 
   /* ---------- 비교 계산기 ---------- */
@@ -738,8 +734,7 @@
     box.classList.toggle('ready', items.length >= 3);
     if (items.length < 3) { box.innerHTML = ''; return; }
     box.innerHTML = items.map(({ m, file }, i) =>
-      `<button type="button" class="hs-item" title="${esc(m.base)}" onclick="clickHeroPhone(${i}, '${esc(m.key)}')"><img src="hero/${file}.png" alt="${esc(m.base)}" loading="lazy"></button>`).join('')
-      + `<div class="hs-dots">${items.map((x, i) => `<button type="button" aria-label="${esc(x.m.base)} 보기" onclick="goHeroSlide(${i})"></button>`).join('')}</div>`;
+      `<button type="button" class="hs-item" title="${esc(m.base)}" onclick="clickHeroPhone(${i}, '${esc(m.key)}')"><img src="hero/${file}.png" alt="${esc(m.base)}" loading="lazy"></button>`).join('');
     goHeroSlide(0);
     if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
       heroTimer = setInterval(() => {
@@ -760,7 +755,6 @@
       s.tabIndex = d === 0 ? 0 : -1;
       s.style.transform = `translateX(${Math.max(-2, Math.min(2, d)) * 73}%) scale(${d === 0 ? 1 : 0.62})`;
     });
-    document.querySelectorAll('.hs-dots button').forEach((b, k) => b.classList.toggle('on', k === i));
   }
   // 가운데 폰은 상세 창 열기, 옆 폰은 가운데로 가져오기
   function clickHeroPhone(i, key) { i === heroIdx ? openSheet(key) : goHeroSlide(i); }
